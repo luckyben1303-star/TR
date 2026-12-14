@@ -36,10 +36,9 @@
         /* Mobil qurilmalar uchun maxsus moslashuvlar */
         body {
             font-family: 'Inter', sans-serif;
-            background-color: #090d16;
-            color: #f8fafc;
             -webkit-tap-highlight-color: transparent;
             overscroll-behavior-y: none;
+            transition: background-color 0.25s ease, color 0.25s ease;
         }
         /* Scrollbarni yashirish (gorizontal filtrlar uchun) */
         .no-scrollbar::-webkit-scrollbar {
@@ -66,10 +65,10 @@
         }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
 
     <!-- YUQORI SARLAVHA (HEADER) -->
-    <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 px-4 py-3">
+    <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/80 px-4 py-3 transition-colors">
         <div class="max-w-lg mx-auto flex items-center justify-between">
             <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
@@ -78,18 +77,22 @@
                     </svg>
                 </div>
                 <div>
-                    <h1 class="text-base font-bold tracking-tight text-white leading-tight">Treyding Jurnali</h1>
-                    <p class="text-[11px] text-slate-400 font-medium" id="headerSubtitle">Shaxsiy statistika va tahlil</p>
+                    <h1 class="text-base font-bold tracking-tight text-slate-900 dark:text-white leading-tight">Treyding Jurnali</h1>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium" id="headerSubtitle">Shaxsiy balans va tahlil</p>
                 </div>
             </div>
             
-            <!-- Zaxira nusxa va eksport tugmalari -->
+            <!-- Tezkor tema almashtirish va zaxira tugmalari -->
             <div class="flex items-center gap-1.5">
-                <button onclick="openBackupModal()" title="Ma'lumotlarni saqlash / yuklash" class="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 active:scale-95 transition flex items-center gap-1.5 text-xs font-medium">
-                    <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                <button onclick="toggleTheme()" title="Tungi / Kunduzgi rejim" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 active:scale-95 transition">
+                    <!-- Quyosh ikonkasi (Tungi rejimda ko'rinadi) -->
+                    <svg id="headerSunIcon" class="w-4 h-4 text-amber-400 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
                     </svg>
-                    <span class="hidden sm:inline">Saqlash</span>
+                    <!-- Oy ikonkasi (Kunduzgi rejimda ko'rinadi) -->
+                    <svg id="headerMoonIcon" class="w-4 h-4 text-indigo-600 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                    </svg>
                 </button>
             </div>
         </div>
@@ -103,74 +106,113 @@
         <!-- ========================================================= -->
         <section id="tab-journal" class="tab-content space-y-4">
             
-            <!-- Asosiy KPI Kartochkalar (2x2 Grid) -->
+            <!-- ASOSIY BALANS VA DEPOZIT KARTASI -->
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 text-white p-4 shadow-xl shadow-indigo-950/20 border border-indigo-500/30">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <span class="text-xs font-medium text-indigo-200 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            Joriy Hisob Balansi
+                        </span>
+                        <div id="kpiCurrentBalance" class="text-3xl font-black tracking-tight text-white mt-1">$1,185.00</div>
+                        <div class="flex items-center gap-2 mt-1">
+                            <span id="kpiRoiBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">+18.5% o'sish</span>
+                            <span id="kpiNetSummaryText" class="text-xs text-indigo-200">Sof natija: +$185.00</span>
+                        </div>
+                    </div>
+
+                    <button onclick="openDepositModal('deposit')" class="shrink-0 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/20 text-white text-xs font-bold active:scale-95 transition flex items-center gap-1 shadow-sm">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                        Depozit
+                    </button>
+                </div>
+
+                <!-- Depozit va Pul yechish ko'rsatkichlari -->
+                <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-white/15">
+                    <div class="bg-black/20 rounded-2xl p-2.5">
+                        <span class="text-[11px] text-indigo-200 block">Qilingan Depozit</span>
+                        <span id="kpiTotalDeposited" class="text-sm font-extrabold text-white">$1,000.00</span>
+                    </div>
+                    <div class="bg-black/20 rounded-2xl p-2.5 flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] text-indigo-200 block">Yechib olingan</span>
+                            <span id="kpiTotalWithdrawn" class="text-sm font-extrabold text-amber-300">$0.00</span>
+                        </div>
+                        <button onclick="openDepositModal('withdraw')" title="Pul yechish" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-indigo-100 text-[10px] font-bold">
+                            - Yechish
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Qo'shimcha KPI Kartochkalar (2x2 Grid) -->
             <div class="grid grid-cols-2 gap-2.5">
                 <!-- Umumiy Foyda/Zarar -->
-                <div class="bg-slate-900/90 border border-slate-800/80 rounded-2xl p-3.5 shadow-sm">
+                <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-3.5 shadow-sm">
                     <div class="flex items-center justify-between mb-1">
-                        <span class="text-xs text-slate-400 font-medium">Sof Natija</span>
-                        <span id="kpiNetBadge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400">+0%</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">Savdo Natijasi</span>
+                        <span id="kpiNetBadge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">+0%</span>
                     </div>
-                    <div id="kpiNetPnl" class="text-xl font-extrabold tracking-tight text-white">$0.00</div>
-                    <div id="kpiTotalPips" class="text-[11px] text-slate-400 mt-0.5">0.0 pips</div>
+                    <div id="kpiNetPnl" class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">$0.00</div>
+                    <div id="kpiTotalPips" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">0.0 pips</div>
                 </div>
 
                 <!-- Win Rate -->
-                <div class="bg-slate-900/90 border border-slate-800/80 rounded-2xl p-3.5 shadow-sm">
+                <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-3.5 shadow-sm">
                     <div class="flex items-center justify-between mb-1">
-                        <span class="text-xs text-slate-400 font-medium">Win Rate</span>
-                        <span id="kpiTradesCount" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400">0 savdo</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">Win Rate</span>
+                        <span id="kpiTradesCount" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">0 savdo</span>
                     </div>
-                    <div id="kpiWinRate" class="text-xl font-extrabold tracking-tight text-white">0%</div>
-                    <div id="kpiWinLossSplit" class="text-[11px] text-slate-400 mt-0.5">0 foyda / 0 zarar</div>
+                    <div id="kpiWinRate" class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">0%</div>
+                    <div id="kpiWinLossSplit" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">0 foyda / 0 zarar</div>
                 </div>
 
                 <!-- Jami Foyda -->
-                <div class="bg-slate-900/90 border border-slate-800/80 rounded-2xl p-3 shadow-sm flex items-center justify-between">
+                <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-3 shadow-sm flex items-center justify-between">
                     <div>
-                        <span class="text-[11px] text-slate-400 block">Jami Foyda</span>
-                        <span id="kpiGrossProfit" class="text-sm font-bold text-emerald-400">+$0.00</span>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Jami Foyda</span>
+                        <span id="kpiGrossProfit" class="text-sm font-bold text-emerald-600 dark:text-emerald-400">+$0.00</span>
                     </div>
-                    <div class="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400">
+                    <div class="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
                     </div>
                 </div>
 
                 <!-- Jami Zarar -->
-                <div class="bg-slate-900/90 border border-slate-800/80 rounded-2xl p-3 shadow-sm flex items-center justify-between">
+                <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-3 shadow-sm flex items-center justify-between">
                     <div>
-                        <span class="text-[11px] text-slate-400 block">Jami Zarar</span>
-                        <span id="kpiGrossLoss" class="text-sm font-bold text-rose-400">-$0.00</span>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Jami Zarar</span>
+                        <span id="kpiGrossLoss" class="text-sm font-bold text-rose-600 dark:text-rose-400">-$0.00</span>
                     </div>
-                    <div class="w-8 h-8 rounded-xl bg-rose-500/10 flex items-center justify-center text-rose-400">
+                    <div class="w-8 h-8 rounded-xl bg-rose-500/10 flex items-center justify-center text-rose-600 dark:text-rose-400">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
                     </div>
                 </div>
             </div>
 
             <!-- GRAFIK BO'LIMI (Foyda va zararni alohida yoki birgalikda ko'rsatish) -->
-            <div class="bg-slate-900/90 border border-slate-800/80 rounded-2xl p-3.5 shadow-sm">
+            <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-3.5 shadow-sm">
                 <div class="flex flex-col gap-2.5 mb-3">
                     <div class="flex items-center justify-between">
-                        <h2 class="text-sm font-bold text-white flex items-center gap-1.5">
+                        <h2 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                             <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
                             Dinamika Grafiki
                         </h2>
-                        <span id="chartModeLabel" class="text-[11px] text-slate-400">Birgalikda (Sof balans)</span>
+                        <span id="chartModeLabel" class="text-[11px] text-slate-500 dark:text-slate-400">Birgalikda (Sof balans)</span>
                     </div>
                     
                     <!-- Grafik ko'rinishini almashtirish tugmalari -->
-                    <div class="grid grid-cols-4 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800/80">
+                    <div class="grid grid-cols-4 gap-1 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800/80">
                         <button onclick="setChartMode('combined')" id="btn-chart-combined" class="chart-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold transition bg-indigo-600 text-white shadow">
                             Birgalikda
                         </button>
-                        <button onclick="setChartMode('separate')" id="btn-chart-separate" class="chart-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-white">
+                        <button onclick="setChartMode('separate')" id="btn-chart-separate" class="chart-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold transition text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
                             Alohida
                         </button>
-                        <button onclick="setChartMode('profit')" id="btn-chart-profit" class="chart-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-emerald-400">
+                        <button onclick="setChartMode('profit')" id="btn-chart-profit" class="chart-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold transition text-slate-500 dark:text-slate-400 hover:text-emerald-500">
                             Foyda
                         </button>
-                        <button onclick="setChartMode('loss')" id="btn-chart-loss" class="chart-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-rose-400">
+                        <button onclick="setChartMode('loss')" id="btn-chart-loss" class="chart-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold transition text-slate-500 dark:text-slate-400 hover:text-rose-500">
                             Zarar
                         </button>
                     </div>
@@ -179,22 +221,22 @@
                 <!-- Canvas konteyneri -->
                 <div class="relative w-full h-48">
                     <canvas id="pnlChart"></canvas>
-                    <div id="chartEmptyState" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-500 text-xs">
+                    <div id="chartEmptyState" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 text-xs">
                         <p>Grafik uchun savdo ma'lumotlari yo'q</p>
                     </div>
                 </div>
             </div>
 
             <!-- FILTRLAR VA TEZKOR QO'SHISH PANELI -->
-            <div class="bg-slate-900/90 border border-slate-800/80 rounded-2xl p-3.5 space-y-3">
+            <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-3.5 space-y-3 shadow-sm">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
-                        <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-4 h-4 text-indigo-500 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
                         </svg>
-                        <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Filtrlar</span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Filtrlar</span>
                     </div>
-                    <button onclick="resetFilters()" id="resetFilterBtn" class="hidden text-[11px] text-indigo-400 hover:text-indigo-300 font-medium">
+                    <button onclick="resetFilters()" id="resetFilterBtn" class="hidden text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline font-medium">
                         Tozalash
                     </button>
                 </div>
@@ -204,25 +246,25 @@
                     <button onclick="setFilterResult('all')" data-filter-res="all" class="filter-res-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition">
                         Barchasi
                     </button>
-                    <button onclick="setFilterResult('profit')" data-filter-res="profit" class="filter-res-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                    <button onclick="setFilterResult('profit')" data-filter-res="profit" class="filter-res-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
                         Faqat Foyda (+)
                     </button>
-                    <button onclick="setFilterResult('loss')" data-filter-res="loss" class="filter-res-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                    <button onclick="setFilterResult('loss')" data-filter-res="loss" class="filter-res-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
                         Faqat Zarar (-)
                     </button>
                 </div>
 
                 <!-- Qo'shimcha filtrlar: Juftlik, Yo'nalish, Vaqt -->
                 <div class="grid grid-cols-3 gap-2">
-                    <select id="filterPair" onchange="applyFilters()" class="bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+                    <select id="filterPair" onchange="applyFilters()" class="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-indigo-500">
                         <option value="all">Juftlik: Barchasi</option>
                     </select>
-                    <select id="filterDirection" onchange="applyFilters()" class="bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+                    <select id="filterDirection" onchange="applyFilters()" class="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-indigo-500">
                         <option value="all">Tur: Barchasi</option>
                         <option value="BUY">BUY (Sotib olish)</option>
                         <option value="SELL">SELL (Sotish)</option>
                     </select>
-                    <select id="filterPeriod" onchange="applyFilters()" class="bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+                    <select id="filterPeriod" onchange="applyFilters()" class="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-indigo-500">
                         <option value="all">Vaqt: Barchasi</option>
                         <option value="today">Bugun</option>
                         <option value="week">Shu hafta</option>
@@ -233,8 +275,8 @@
 
             <!-- SAVDOLAR RO'YXATI SARLAVHASI VA TEZKOR QO'SHISH -->
             <div class="flex items-center justify-between pt-1">
-                <h3 class="text-sm font-bold text-slate-200">Savdolar tarixi <span id="filteredCountBadge" class="text-xs font-normal text-slate-400">(0)</span></h3>
-                <button onclick="openTradeModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 text-xs font-bold active:scale-95 transition">
+                <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Savdolar tarixi <span id="filteredCountBadge" class="text-xs font-normal text-slate-500 dark:text-slate-400">(0)</span></h3>
+                <button onclick="openTradeModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-bold active:scale-95 transition">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
                     Tezkor qo'shish
                 </button>
@@ -250,13 +292,13 @@
         <!-- 2-BO'LIM: PIPS KALKULYATORI                               -->
         <!-- ========================================================= -->
         <section id="tab-calculator" class="tab-content hidden space-y-4">
-            <div class="bg-slate-900/90 border border-slate-800/80 rounded-2xl p-4 space-y-4 shadow-sm">
+            <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-4 space-y-4 shadow-sm">
                 <div class="flex items-center justify-between">
                     <div>
-                        <h2 class="text-base font-bold text-white">Pips Kalkulyatori</h2>
-                        <p class="text-xs text-slate-400">Istalgan lot hajmi bo'yicha aniq hisob-kitob</p>
+                        <h2 class="text-base font-bold text-slate-900 dark:text-white">Pips Kalkulyatori</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Istalgan lot hajmi bo'yicha aniq hisob-kitob</p>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
                         </svg>
@@ -265,8 +307,8 @@
 
                 <!-- 1. Instrument / Valyuta juftligi turi -->
                 <div>
-                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Instrument / Juftlik turi</label>
-                    <select id="calcInstrument" onchange="onInstrumentChange()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-3 text-sm font-medium text-white focus:outline-none focus:border-indigo-500">
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Instrument / Juftlik turi</label>
+                    <select id="calcInstrument" onchange="onInstrumentChange()" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-3 text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500">
                         <option value="standard" data-pipval="10" data-pair="EUR/USD">Standart Forex (EUR/USD, GBP/USD) — $10 / lot</option>
                         <option value="gold" data-pipval="10" data-pair="XAU/USD">Oltin (XAU/USD, 1 pip = 0.10) — $10 / lot</option>
                         <option value="jpy" data-pipval="6.7" data-pair="USD/JPY">Yapon iyenasi (USD/JPY, GBP/JPY) — ~$6.70 / lot</option>
@@ -276,69 +318,69 @@
                     </select>
                 </div>
 
-                <!-- Maxsus 1 lot pip qiymati (faqat custom tanlanganda yoki ko'rish uchun) -->
-                <div id="customPipValBox" class="hidden bg-slate-950/70 border border-slate-800 rounded-xl p-3">
-                    <label class="block text-xs font-medium text-slate-400 mb-1">1.00 standart lot uchun 1 pip qiymati ($)</label>
-                    <input type="number" id="calcPipPerLot" step="0.01" value="10" oninput="calculatePips()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-indigo-500">
+                <!-- Maxsus 1 lot pip qiymati -->
+                <div id="customPipValBox" class="hidden bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-xl p-3">
+                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">1.00 standart lot uchun 1 pip qiymati ($)</label>
+                    <input type="number" id="calcPipPerLot" step="0.01" value="10" oninput="calculatePips()" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500">
                 </div>
 
                 <!-- 2. Istalgan Lot Hajmi kiritish -->
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
-                        <label for="calcLotSize" class="text-xs font-semibold text-slate-300">Lot hajmi (istalgan qiymat)</label>
-                        <span class="text-[11px] text-indigo-400 font-medium" id="lotTypeLabel">Mini / Standart lot</span>
+                        <label for="calcLotSize" class="text-xs font-semibold text-slate-700 dark:text-slate-300">Lot hajmi (istalgan qiymat)</label>
+                        <span class="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium" id="lotTypeLabel">Mini / Standart lot</span>
                     </div>
                     
                     <div class="flex items-center gap-2">
-                        <button type="button" onclick="adjustCalcLot(-0.01)" class="w-11 h-12 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-lg active:scale-95 transition">-</button>
-                        <input type="number" id="calcLotSize" step="0.001" min="0.001" value="0.10" oninput="calculatePips()" placeholder="Masalan: 0.03 yoki 1.25" class="flex-1 h-12 bg-slate-950 border border-slate-700 rounded-xl px-3 text-center text-lg font-extrabold text-white focus:outline-none focus:border-indigo-500">
-                        <button type="button" onclick="adjustCalcLot(0.01)" class="w-11 h-12 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-lg active:scale-95 transition">+</button>
+                        <button type="button" onclick="adjustCalcLot(-0.01)" class="w-11 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-white font-bold text-lg active:scale-95 transition">-</button>
+                        <input type="number" id="calcLotSize" step="0.001" min="0.001" value="0.10" oninput="calculatePips()" placeholder="Masalan: 0.03 yoki 1.25" class="flex-1 h-12 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 text-center text-lg font-extrabold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500">
+                        <button type="button" onclick="adjustCalcLot(0.01)" class="w-11 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-white font-bold text-lg active:scale-95 transition">+</button>
                     </div>
 
                     <!-- Tezkor lot tanlash tugmalari -->
                     <div class="grid grid-cols-6 gap-1.5 mt-2">
-                        <button type="button" onclick="setCalcLot(0.01)" class="py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300">0.01</button>
-                        <button type="button" onclick="setCalcLot(0.05)" class="py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300">0.05</button>
-                        <button type="button" onclick="setCalcLot(0.10)" class="py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300">0.10</button>
-                        <button type="button" onclick="setCalcLot(0.25)" class="py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300">0.25</button>
-                        <button type="button" onclick="setCalcLot(0.50)" class="py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300">0.50</button>
-                        <button type="button" onclick="setCalcLot(1.00)" class="py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300">1.00</button>
+                        <button type="button" onclick="setCalcLot(0.01)" class="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-950 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-300">0.01</button>
+                        <button type="button" onclick="setCalcLot(0.05)" class="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-950 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-300">0.05</button>
+                        <button type="button" onclick="setCalcLot(0.10)" class="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-950 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-300">0.10</button>
+                        <button type="button" onclick="setCalcLot(0.25)" class="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-950 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-300">0.25</button>
+                        <button type="button" onclick="setCalcLot(0.50)" class="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-950 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-300">0.50</button>
+                        <button type="button" onclick="setCalcLot(1.00)" class="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-950 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-300">1.00</button>
                     </div>
                 </div>
 
                 <!-- 3. Pipslar soni -->
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
-                        <label for="calcPipsCount" class="text-xs font-semibold text-slate-300">Pipslar soni</label>
+                        <label for="calcPipsCount" class="text-xs font-semibold text-slate-700 dark:text-slate-300">Pipslar soni</label>
                         <div class="flex gap-1">
-                            <button type="button" onclick="setCalcSign(1)" id="signPlusBtn" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[11px] font-bold border border-emerald-500/40">+ Foyda</button>
-                            <button type="button" onclick="setCalcSign(-1)" id="signMinusBtn" class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[11px] font-bold">- Zarar</button>
+                            <button type="button" onclick="setCalcSign(1)" id="signPlusBtn" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold border border-emerald-500/40">+ Foyda</button>
+                            <button type="button" onclick="setCalcSign(-1)" id="signMinusBtn" class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-[11px] font-bold">- Zarar</button>
                         </div>
                     </div>
-                    <input type="number" id="calcPipsCount" step="0.1" value="25" oninput="calculatePips()" placeholder="Pipslar miqdori..." class="w-full h-12 bg-slate-950 border border-slate-700 rounded-xl px-4 text-center text-lg font-extrabold text-white focus:outline-none focus:border-indigo-500">
+                    <input type="number" id="calcPipsCount" step="0.1" value="25" oninput="calculatePips()" placeholder="Pipslar miqdori..." class="w-full h-12 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-4 text-center text-lg font-extrabold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500">
                     
                     <!-- Tezkor pips tugmalari -->
                     <div class="grid grid-cols-5 gap-1.5 mt-2">
-                        <button type="button" onclick="setCalcPips(10)" class="py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300">10 pips</button>
-                        <button type="button" onclick="setCalcPips(20)" class="py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300">20 pips</button>
-                        <button type="button" onclick="setCalcPips(30)" class="py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300">30 pips</button>
-                        <button type="button" onclick="setCalcPips(50)" class="py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300">50 pips</button>
-                        <button type="button" onclick="setCalcPips(100)" class="py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300">100 pips</button>
+                        <button type="button" onclick="setCalcPips(10)" class="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-950 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-300">10 pips</button>
+                        <button type="button" onclick="setCalcPips(20)" class="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-950 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-300">20 pips</button>
+                        <button type="button" onclick="setCalcPips(30)" class="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-950 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-300">30 pips</button>
+                        <button type="button" onclick="setCalcPips(50)" class="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-950 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-300">50 pips</button>
+                        <button type="button" onclick="setCalcPips(100)" class="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-950 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-300">100 pips</button>
                     </div>
                 </div>
 
                 <!-- NATIJA KARTASI -->
-                <div id="calcResultCard" class="rounded-2xl p-4 bg-gradient-to-br from-slate-950 to-slate-900 border border-emerald-500/30 space-y-3">
-                    <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
-                        <span class="text-xs text-slate-400">1 pip qiymati (<span id="resLotDisplay">0.10</span> lot):</span>
-                        <span id="resSinglePipVal" class="text-sm font-bold text-white">$1.00</span>
+                <div id="calcResultCard" class="rounded-2xl p-4 bg-slate-50 dark:bg-gradient-to-br dark:from-slate-950 dark:to-slate-900 border border-emerald-500/30 space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2.5">
+                        <span class="text-xs text-slate-500 dark:text-slate-400">1 pip qiymati (<span id="resLotDisplay">0.10</span> lot):</span>
+                        <span id="resSinglePipVal" class="text-sm font-bold text-slate-900 dark:text-white">$1.00</span>
                     </div>
                     <div class="flex items-center justify-between">
                         <div>
-                            <span class="text-xs text-slate-400 block">Umumiy natija</span>
-                            <span id="resSummarySub" class="text-[11px] text-slate-500">25 pips × $1.00</span>
+                            <span class="text-xs text-slate-500 dark:text-slate-400 block">Umumiy natija</span>
+                            <span id="resSummarySub" class="text-[11px] text-slate-400 dark:text-slate-500">25 pips × $1.00</span>
                         </div>
-                        <div id="resTotalUsd" class="text-2xl font-black text-emerald-400">+$25.00</div>
+                        <div id="resTotalUsd" class="text-2xl font-black text-emerald-600 dark:text-emerald-400">+$25.00</div>
                     </div>
 
                     <!-- Jurnalga o'tkazish tugmasi -->
@@ -356,8 +398,8 @@
         <section id="tab-notes" class="tab-content hidden space-y-4">
             <div class="flex items-center justify-between">
                 <div>
-                    <h2 class="text-base font-bold text-white">Treyding Qaydlar (Notes)</h2>
-                    <p class="text-xs text-slate-400">Bozor tahlili, qoidalar va psixologiya kundaligi</p>
+                    <h2 class="text-base font-bold text-slate-900 dark:text-white">Treyding Qaydlar (Notes)</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Bozor tahlili, qoidalar va psixologiya kundaligi</p>
                 </div>
                 <button onclick="openNoteModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-600/20 active:scale-95 transition flex items-center gap-1.5">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
@@ -368,16 +410,16 @@
             <!-- Qidiruv va Teg filtri -->
             <div class="space-y-2">
                 <div class="relative">
-                    <input type="text" id="noteSearchInput" oninput="renderNotes()" placeholder="Qaydlardan qidirish..." class="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
-                    <svg class="w-4 h-4 text-slate-500 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <input type="text" id="noteSearchInput" oninput="renderNotes()" placeholder="Qaydlardan qidirish..." class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl pl-9 pr-3 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 </div>
                 
                 <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
                     <button onclick="setNoteTagFilter('all')" data-ntag="all" class="note-tag-btn shrink-0 px-3 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white">Barchasi</button>
-                    <button onclick="setNoteTagFilter('Bozor tahlili')" data-ntag="Bozor tahlili" class="note-tag-btn shrink-0 px-3 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 border border-slate-800 text-slate-300">Bozor tahlili</button>
-                    <button onclick="setNoteTagFilter('Qoidalar')" data-ntag="Qoidalar" class="note-tag-btn shrink-0 px-3 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 border border-slate-800 text-slate-300">Qoidalar</button>
-                    <button onclick="setNoteTagFilter('Psixologiya')" data-ntag="Psixologiya" class="note-tag-btn shrink-0 px-3 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 border border-slate-800 text-slate-300">Psixologiya</button>
-                    <button onclick="setNoteTagFilter('Xatolar')" data-ntag="Xatolar" class="note-tag-btn shrink-0 px-3 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 border border-slate-800 text-slate-300">Xatolar</button>
+                    <button onclick="setNoteTagFilter('Bozor tahlili')" data-ntag="Bozor tahlili" class="note-tag-btn shrink-0 px-3 py-1 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">Bozor tahlili</button>
+                    <button onclick="setNoteTagFilter('Qoidalar')" data-ntag="Qoidalar" class="note-tag-btn shrink-0 px-3 py-1 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">Qoidalar</button>
+                    <button onclick="setNoteTagFilter('Psixologiya')" data-ntag="Psixologiya" class="note-tag-btn shrink-0 px-3 py-1 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">Psixologiya</button>
+                    <button onclick="setNoteTagFilter('Xatolar')" data-ntag="Xatolar" class="note-tag-btn shrink-0 px-3 py-1 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">Xatolar</button>
                 </div>
             </div>
 
@@ -387,37 +429,154 @@
             </div>
         </section>
 
+        <!-- ========================================================= -->
+        <!-- 4-BO'LIM: SOZLAMALAR (SETTINGS)                           -->
+        <!-- ========================================================= -->
+        <section id="tab-settings" class="tab-content hidden space-y-4">
+            <div>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">Sozlamalar</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Ko'rinish rejimi, depozitlar boshqaruvi va zaxira nusxa</p>
+            </div>
+
+            <!-- 1. Tungi va Kunduzgi rejim -->
+            <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-4 shadow-sm flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Ko'rinish rejimi</h3>
+                        <p id="themeStatusLabel" class="text-xs text-slate-500 dark:text-slate-400">Tungi rejim (Dark Mode) faol</p>
+                    </div>
+                </div>
+
+                <!-- Silliq Switch Toggle -->
+                <button type="button" onclick="toggleTheme()" id="themeSwitchBtn" role="switch" aria-checked="true" class="relative inline-flex h-7 w-13 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-indigo-600 transition-colors duration-200 ease-in-out focus:outline-none p-0.5" style="width: 52px;">
+                    <span id="themeSwitchKnob" class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-6"></span>
+                </button>
+            </div>
+
+            <!-- 2. Depozit va Pul yechish boshqaruvi -->
+            <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-4 space-y-3.5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Depozit va Pul yechish</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Hisob to'ldirish va yechish operatsiyalari</p>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <button onclick="openDepositModal('deposit')" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold active:scale-95 transition">
+                            + Depozit
+                        </button>
+                        <button onclick="openDepositModal('withdraw')" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 border border-amber-500/30 text-xs font-bold active:scale-95 transition">
+                            - Yechish
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Qisqa hisob-kitob paneli -->
+                <div class="grid grid-cols-3 gap-2 bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-200 dark:border-slate-800 text-center">
+                    <div>
+                        <span class="text-[10px] text-slate-500 dark:text-slate-400 block">Jami Depozit</span>
+                        <span id="settingsTotalDep" class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">$1,000.00</span>
+                    </div>
+                    <div class="border-x border-slate-200 dark:border-slate-800">
+                        <span class="text-[10px] text-slate-500 dark:text-slate-400 block">Yechilgan</span>
+                        <span id="settingsTotalWith" class="text-xs font-extrabold text-amber-600 dark:text-amber-400">$0.00</span>
+                    </div>
+                    <div>
+                        <span class="text-[10px] text-slate-500 dark:text-slate-400 block">Sof Kapital</span>
+                        <span id="settingsNetCapital" class="text-xs font-extrabold text-slate-900 dark:text-white">$1,000.00</span>
+                    </div>
+                </div>
+
+                <!-- Tranzaksiyalar tarixi -->
+                <div class="space-y-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Operatsiyalar tarixi</span>
+                    <div id="depositsList" class="space-y-2 max-h-60 overflow-y-auto pr-0.5">
+                        <!-- JS orqali to'ldiriladi -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Ma'lumotlarni zaxiralash (Backup & Restore) -->
+            <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-4 space-y-3 shadow-sm">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Ma'lumotlar va Zaxira nusxa</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Jurnalni faylga saqlash yoki boshqa qurilmaga ko'chirish</p>
+                </div>
+
+                <div class="space-y-2">
+                    <button onclick="exportCSV()" class="w-full py-2.5 px-3.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-between transition">
+                        <span>Excel / CSV jadval ko'rinishida yuklash</span>
+                        <span>.CSV</span>
+                    </button>
+
+                    <button onclick="exportJSON()" class="w-full py-2.5 px-3.5 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center justify-between transition">
+                        <span>To'liq zaxira nusxa (JSON) yuklash</span>
+                        <span>.JSON</span>
+                    </button>
+
+                    <label class="w-full py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs flex items-center justify-between cursor-pointer transition">
+                        <span>Zaxira fayldan tiklash (Import JSON)</span>
+                        <span class="text-indigo-600 dark:text-indigo-400">Tanlash</span>
+                        <input type="file" accept=".json" onchange="importJSON(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <!-- 4. Xavfli hudud: Ma'lumotlarni tozalash -->
+            <div class="bg-rose-500/5 border border-rose-500/20 rounded-2xl p-4 flex items-center justify-between">
+                <div>
+                    <h4 class="text-xs font-bold text-rose-600 dark:text-rose-400">Jurnalni noldan boshlash</h4>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Barcha savdo, depozit va qaydlarni tozalash</p>
+                </div>
+                <button onclick="openResetConfirmModal()" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold active:scale-95 transition">
+                    Tozalash
+                </button>
+            </div>
+        </section>
+
     </main>
 
     <!-- SUZUVCHI TEZKOR QO'SHISH TUGMASI (FAB) -->
-    <button onclick="openTradeModal()" id="fabAddTrade" aria-label="Yangi savdo qo'shish" class="fixed right-4 bottom-20 z-30 w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 to-emerald-500 text-white shadow-xl shadow-indigo-950/80 flex items-center justify-center active:scale-90 transition hover:brightness-110">
+    <button onclick="openTradeModal()" id="fabAddTrade" aria-label="Yangi savdo qo'shish" class="fixed right-4 bottom-20 z-30 w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 to-emerald-500 text-white shadow-xl shadow-indigo-950/40 flex items-center justify-center active:scale-90 transition hover:brightness-110">
         <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
         </svg>
     </button>
 
-    <!-- PASTKI MOBIL NAVIGATSIYA PANELI (BOTTOM BAR) -->
-    <nav class="fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-lg border-t border-slate-800/90 bottom-nav-safe">
-        <div class="max-w-lg mx-auto grid grid-cols-3 h-16">
-            <button onclick="switchTab('journal')" id="nav-journal" class="nav-btn flex flex-col items-center justify-center gap-1 text-indigo-400 transition">
+    <!-- PASTKI MOBIL NAVIGATSIYA PANELI (4 TA BO'LIM) -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-950/95 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800/90 bottom-nav-safe transition-colors">
+        <div class="max-w-lg mx-auto grid grid-cols-4 h-16">
+            <button onclick="switchTab('journal')" id="nav-journal" class="nav-btn flex flex-col items-center justify-center gap-1 text-indigo-600 dark:text-indigo-400 transition">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
                 </svg>
-                <span class="text-[11px] font-bold">Jurnal</span>
+                <span class="text-[10px] font-bold">Jurnal</span>
             </button>
 
-            <button onclick="switchTab('calculator')" id="nav-calculator" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+            <button onclick="switchTab('calculator')" id="nav-calculator" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
                 </svg>
-                <span class="text-[11px] font-semibold">Pips Kalkulyator</span>
+                <span class="text-[10px] font-semibold">Kalkulyator</span>
             </button>
 
-            <button onclick="switchTab('notes')" id="nav-notes" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+            <button onclick="switchTab('notes')" id="nav-notes" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                 </svg>
-                <span class="text-[11px] font-semibold">Qaydlar (Notes)</span>
+                <span class="text-[10px] font-semibold">Qaydlar</span>
+            </button>
+
+            <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+                <span class="text-[10px] font-semibold">Sozlamalar</span>
             </button>
         </div>
     </nav>
@@ -425,11 +584,11 @@
     <!-- ========================================================= -->
     <!-- MODAL 1: SAVDO QO'SHISH / TAHRIRLASH                      -->
     <!-- ========================================================= -->
-    <div id="tradeModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-slate-900 border-t sm:border border-slate-800 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-4 shadow-2xl">
+    <div id="tradeModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-4 shadow-2xl">
             <div class="flex items-center justify-between">
-                <h3 id="tradeModalTitle" class="text-base font-bold text-white">Yangi savdo qo'shish</h3>
-                <button onclick="closeTradeModal()" class="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white">
+                <h3 id="tradeModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Yangi savdo qo'shish</h3>
+                <button onclick="closeTradeModal()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -439,24 +598,24 @@
 
                 <!-- Tezkor juftlik chiplari -->
                 <div>
-                    <label class="block text-xs font-semibold text-slate-400 mb-1.5">Juftlik (Pair)</label>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Juftlik (Pair)</label>
                     <div class="flex gap-1.5 overflow-x-auto no-scrollbar mb-2">
-                        <button type="button" onclick="setTradePair('XAU/USD')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-xs font-semibold text-slate-200 transition">XAU/USD</button>
-                        <button type="button" onclick="setTradePair('EUR/USD')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-xs font-semibold text-slate-200 transition">EUR/USD</button>
-                        <button type="button" onclick="setTradePair('GBP/USD')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-xs font-semibold text-slate-200 transition">GBP/USD</button>
-                        <button type="button" onclick="setTradePair('BTC/USD')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-xs font-semibold text-slate-200 transition">BTC/USD</button>
-                        <button type="button" onclick="setTradePair('US100')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-xs font-semibold text-slate-200 transition">US100</button>
-                        <button type="button" onclick="setTradePair('USD/JPY')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-xs font-semibold text-slate-200 transition">USD/JPY</button>
+                        <button type="button" onclick="setTradePair('XAU/USD')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-xs font-semibold text-slate-700 dark:text-slate-200 transition">XAU/USD</button>
+                        <button type="button" onclick="setTradePair('EUR/USD')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-xs font-semibold text-slate-700 dark:text-slate-200 transition">EUR/USD</button>
+                        <button type="button" onclick="setTradePair('GBP/USD')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-xs font-semibold text-slate-700 dark:text-slate-200 transition">GBP/USD</button>
+                        <button type="button" onclick="setTradePair('BTC/USD')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-xs font-semibold text-slate-700 dark:text-slate-200 transition">BTC/USD</button>
+                        <button type="button" onclick="setTradePair('US100')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-xs font-semibold text-slate-700 dark:text-slate-200 transition">US100</button>
+                        <button type="button" onclick="setTradePair('USD/JPY')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-xs font-semibold text-slate-700 dark:text-slate-200 transition">USD/JPY</button>
                     </div>
-                    <input type="text" id="tradePair" required placeholder="Masalan: XAU/USD" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold uppercase text-white focus:outline-none focus:border-indigo-500">
+                    <input type="text" id="tradePair" required placeholder="Masalan: XAU/USD" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold uppercase text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500">
                 </div>
 
                 <!-- Yo'nalish: BUY / SELL -->
                 <div class="grid grid-cols-2 gap-2">
-                    <button type="button" id="dirBuyBtn" onclick="setTradeDirection('BUY')" class="py-2.5 rounded-xl font-bold text-xs border border-emerald-500 bg-emerald-500/20 text-emerald-400 transition">
+                    <button type="button" id="dirBuyBtn" onclick="setTradeDirection('BUY')" class="py-2.5 rounded-xl font-bold text-xs border border-emerald-500 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 transition">
                         BUY (Sotib olish)
                     </button>
-                    <button type="button" id="dirSellBtn" onclick="setTradeDirection('SELL')" class="py-2.5 rounded-xl font-bold text-xs border border-slate-800 bg-slate-950 text-slate-400 transition">
+                    <button type="button" id="dirSellBtn" onclick="setTradeDirection('SELL')" class="py-2.5 rounded-xl font-bold text-xs border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 transition">
                         SELL (Sotish)
                     </button>
                     <input type="hidden" id="tradeDirection" value="BUY">
@@ -465,37 +624,37 @@
                 <!-- Lot hajmi va Pips -->
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">Lot hajmi</label>
-                        <input type="number" id="tradeLot" step="0.001" min="0.001" required value="0.10" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-indigo-500">
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Lot hajmi</label>
+                        <input type="number" id="tradeLot" step="0.001" min="0.001" required value="0.10" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">Pips (+ yoki -)</label>
-                        <input type="number" id="tradePips" step="0.1" placeholder="Masalan: 35" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-indigo-500">
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Pips (+ yoki -)</label>
+                        <input type="number" id="tradePips" step="0.1" placeholder="Masalan: 35" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500">
                     </div>
                 </div>
 
                 <!-- Foyda / Zarar ($) va Sana -->
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">Foyda / Zarar ($)</label>
-                        <input type="number" id="tradePnl" step="0.01" required placeholder="+50 yoki -25" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-extrabold text-white focus:outline-none focus:border-indigo-500">
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Foyda / Zarar ($)</label>
+                        <input type="number" id="tradePnl" step="0.01" required placeholder="+50 yoki -25" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm font-extrabold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">Sana</label>
-                        <input type="date" id="tradeDate" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Sana</label>
+                        <input type="date" id="tradeDate" required class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500">
                     </div>
                 </div>
 
                 <!-- Strategiya / Setup -->
                 <div>
-                    <label class="block text-xs font-semibold text-slate-400 mb-1">Strategiya / Setup</label>
-                    <input type="text" id="tradeSetup" placeholder="Masalan: SMC Order Block, Breakout, Trend..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Strategiya / Setup</label>
+                    <input type="text" id="tradeSetup" placeholder="Masalan: SMC Order Block, Breakout, Trend..." class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500">
                 </div>
 
                 <!-- Izoh -->
                 <div>
-                    <label class="block text-xs font-semibold text-slate-400 mb-1">Izoh / Xulosa</label>
-                    <textarea id="tradeNote" rows="2" placeholder="Savdo nega ochildi va qanday yakunlandi?" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"></textarea>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Izoh / Xulosa</label>
+                    <textarea id="tradeNote" rows="2" placeholder="Savdo nega ochildi va qanday yakunlandi?" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"></textarea>
                 </div>
 
                 <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-600 text-white font-bold text-sm shadow-lg active:scale-[0.98] transition">
@@ -508,11 +667,11 @@
     <!-- ========================================================= -->
     <!-- MODAL 2: QAYD (NOTE) QO'SHISH / TAHRIRLASH                -->
     <!-- ========================================================= -->
-    <div id="noteModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-slate-900 border-t sm:border border-slate-800 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl">
+    <div id="noteModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl">
             <div class="flex items-center justify-between">
-                <h3 id="noteModalTitle" class="text-base font-bold text-white">Yangi qayd yaratish</h3>
-                <button onclick="closeNoteModal()" class="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white">
+                <h3 id="noteModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Yangi qayd yaratish</h3>
+                <button onclick="closeNoteModal()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -521,14 +680,14 @@
                 <input type="hidden" id="noteId">
                 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-400 mb-1">Sarlavha</label>
-                    <input type="text" id="noteTitle" required placeholder="Masalan: Haftalik XAU/USD rejasi" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-indigo-500">
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Sarlavha</label>
+                    <input type="text" id="noteTitle" required placeholder="Masalan: Haftalik XAU/USD rejasi" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500">
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">Bo'lim / Teg</label>
-                        <select id="noteTag" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Bo'lim / Teg</label>
+                        <select id="noteTag" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500">
                             <option value="Bozor tahlili">Bozor tahlili</option>
                             <option value="Qoidalar">Qoidalar</option>
                             <option value="Psixologiya">Psixologiya</option>
@@ -536,16 +695,16 @@
                         </select>
                     </div>
                     <div class="flex items-end">
-                        <label class="flex items-center gap-2 cursor-pointer bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 w-full">
-                            <input type="checkbox" id="notePinned" class="w-4 h-4 rounded text-indigo-600 focus:ring-0 bg-slate-800 border-slate-600">
-                            <span class="text-xs font-medium text-slate-300">Yuqoriga qadash (Pin)</span>
+                        <label class="flex items-center gap-2 cursor-pointer bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 w-full">
+                            <input type="checkbox" id="notePinned" class="w-4 h-4 rounded text-indigo-600 focus:ring-0 bg-slate-200 dark:bg-slate-800 border-slate-400 dark:border-slate-600">
+                            <span class="text-xs font-medium text-slate-700 dark:text-slate-300">Yuqoriga qadash (Pin)</span>
                         </label>
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-400 mb-1">Qayd matni</label>
-                    <textarea id="noteContent" rows="5" required placeholder="Fikrlaringiz, savdo qoidalari yoki bozor kuzatuvlarini yozing..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs leading-relaxed text-white focus:outline-none focus:border-indigo-500"></textarea>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Qayd matni</label>
+                    <textarea id="noteContent" rows="5" required placeholder="Fikrlaringiz, savdo qoidalari yoki bozor kuzatuvlarini yozing..." class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs leading-relaxed text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"></textarea>
                 </div>
 
                 <button type="submit" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg active:scale-[0.98] transition">
@@ -556,44 +715,80 @@
     </div>
 
     <!-- ========================================================= -->
-    <!-- MODAL 3: MA'LUMOTLARNI SAQLASH / EKSPORT (BACKUP)         -->
+    <!-- MODAL 3: DEPOZIT VA PUL YECHISH QO'SHISH                  -->
     <!-- ========================================================= -->
-    <div id="backupModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-slate-900 border-t sm:border border-slate-800 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl">
+    <div id="depositModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl">
             <div class="flex items-center justify-between">
-                <h3 class="text-base font-bold text-white">Ma'lumotlarni boshqarish</h3>
-                <button onclick="closeBackupModal()" class="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white">
+                <h3 id="depositModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Depozit kiritish</h3>
+                <button onclick="closeDepositModal()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
-            
-            <p class="text-xs text-slate-400 leading-relaxed">
-                Barcha savdolaringiz va qaydlaringiz telefoningiz xotirasida avtomatik saqlanadi. Qo'shimcha xavfsizlik uchun fayl ko'rinishida yuklab olishingiz mumkin.
-            </p>
 
-            <div class="space-y-2.5">
-                <button onclick="exportCSV()" class="w-full py-3 px-4 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-bold text-xs flex items-center justify-between transition">
-                    <span>Excel / CSV jadval ko'rinishida yuklash</span>
-                    <span>.CSV</span>
+            <form onsubmit="saveDeposit(event)" class="space-y-3.5">
+                <!-- Operatsiya turi -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="txTypeDepBtn" onclick="setDepositType('deposit')" class="py-2.5 rounded-xl font-bold text-xs border border-emerald-500 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 transition">
+                        + Depozit (To'ldirish)
+                    </button>
+                    <button type="button" id="txTypeWithBtn" onclick="setDepositType('withdraw')" class="py-2.5 rounded-xl font-bold text-xs border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 transition">
+                        - Pul yechish
+                    </button>
+                    <input type="hidden" id="depositType" value="deposit">
+                </div>
+
+                <!-- Summa va Sana -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Summa ($)</label>
+                        <input type="number" id="depositAmount" step="0.01" min="0.01" required placeholder="Masalan: 500" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-extrabold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Sana</label>
+                        <input type="date" id="depositDate" required class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <!-- Izoh -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Izoh (ixtiyoriy)</label>
+                    <input type="text" id="depositNote" placeholder="Masalan: Boshlang'ich kapital, USDT TRC20..." class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <button type="submit" id="depositSubmitBtn" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg active:scale-[0.98] transition">
+                    Depozitni Saqlash
                 </button>
+            </form>
+        </div>
+    </div>
 
-                <button onclick="exportJSON()" class="w-full py-3 px-4 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-bold text-xs flex items-center justify-between transition">
-                    <span>To'liq zaxira nusxa (JSON) yuklash</span>
-                    <span>.JSON</span>
+    <!-- ========================================================= -->
+    <!-- MODAL 4: JURNALNI TOZALASHNI TASDIQLASH                   -->
+    <!-- ========================================================= -->
+    <div id="resetConfirmModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl text-center">
+            <div class="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center mx-auto">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            </div>
+            <div>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Barcha ma'lumotlar o'chirilsinmi?</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Barcha savdolar, depozitlar va qaydlar butunlay tozalanadi. Bu amalni ortga qaytarib bo'lmaydi.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="closeResetConfirmModal()" class="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs">
+                    Bekor qilish
                 </button>
-
-                <label class="w-full py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center justify-between cursor-pointer transition">
-                    <span>Zaxira fayldan tiklash (Import JSON)</span>
-                    <span class="text-indigo-400">Tanlash</span>
-                    <input type="file" accept=".json" onchange="importJSON(event)" class="hidden">
-                </label>
+                <button onclick="confirmClearAllData()" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs">
+                    Ha, tozalash
+                </button>
             </div>
         </div>
     </div>
 
     <!-- XABARNOMA (TOAST NOTIFICATION) -->
     <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
-        <div id="toastContent" class="px-4 py-2.5 rounded-2xl bg-slate-800 border border-slate-700 text-white text-xs font-semibold shadow-2xl flex items-center gap-2">
+        <div id="toastContent" class="px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-slate-800 border border-slate-700 text-white text-xs font-semibold shadow-2xl flex items-center gap-2">
             <span id="toastIcon">✅</span>
             <span id="toastText">Saqlandi</span>
         </div>
@@ -606,6 +801,18 @@
         // --- MA'LUMOTLAR BAZASI VA BOSHLANG'ICH HOLAT ---
         const STORAGE_TRADES_KEY = 'uz_trading_journal_trades_v1';
         const STORAGE_NOTES_KEY = 'uz_trading_journal_notes_v1';
+        const STORAGE_DEPOSITS_KEY = 'uz_trading_journal_deposits_v1';
+        const STORAGE_THEME_KEY = 'uz_trading_journal_theme_v1';
+
+        const defaultDeposits = [
+            {
+                id: 'd1',
+                type: 'deposit',
+                amount: 1000.00,
+                date: getRelativeDate(-7),
+                note: 'Boshlang\'ich savdo depoziti'
+            }
+        ];
 
         // Birinchi marta ochilganda ko'rinadigan namunaviy savdolar
         const defaultTrades = [
@@ -687,6 +894,8 @@
 
         let trades = [];
         let notes = [];
+        let deposits = [];
+        let currentTheme = 'dark';
         let pnlChartInstance = null;
         let currentChartMode = 'combined'; // 'combined' | 'separate' | 'profit' | 'loss'
         let filterResult = 'all'; // 'all' | 'profit' | 'loss'
@@ -702,15 +911,67 @@
 
         // Ilovani ishga tushirish
         window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
             loadData();
             populatePairFilter();
             renderAll();
             calculatePips();
         });
 
+        // --- TUNGI VA KUNDUZGI REJIM (THEME) ---
+        function initTheme() {
+            const savedTheme = localStorage.getItem(STORAGE_THEME_KEY) || 'dark';
+            applyTheme(savedTheme, false);
+        }
+
+        function toggleTheme() {
+            const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            applyTheme(nextTheme, true);
+        }
+
+        function applyTheme(theme, redrawChart = true) {
+            currentTheme = theme;
+            localStorage.setItem(STORAGE_THEME_KEY, theme);
+            const htmlEl = document.documentElement;
+            const switchBtn = document.getElementById('themeSwitchBtn');
+            const switchKnob = document.getElementById('themeSwitchKnob');
+            const statusLabel = document.getElementById('themeStatusLabel');
+
+            if (theme === 'dark') {
+                htmlEl.classList.add('dark');
+                if (switchBtn) {
+                    switchBtn.classList.remove('bg-slate-300');
+                    switchBtn.classList.add('bg-indigo-600');
+                    switchBtn.setAttribute('aria-checked', 'true');
+                }
+                if (switchKnob) {
+                    switchKnob.classList.remove('translate-x-0');
+                    switchKnob.classList.add('translate-x-6');
+                }
+                if (statusLabel) statusLabel.textContent = 'Tungi rejim (Dark Mode) faol';
+            } else {
+                htmlEl.classList.remove('dark');
+                if (switchBtn) {
+                    switchBtn.classList.remove('bg-indigo-600');
+                    switchBtn.classList.add('bg-slate-300');
+                    switchBtn.setAttribute('aria-checked', 'false');
+                }
+                if (switchKnob) {
+                    switchKnob.classList.remove('translate-x-6');
+                    switchKnob.classList.add('translate-x-0');
+                }
+                if (statusLabel) statusLabel.textContent = 'Kunduzgi rejim (Light Mode) faol';
+            }
+
+            if (redrawChart && trades) {
+                renderChart(getFilteredTrades());
+            }
+        }
+
         function loadData() {
             const savedTrades = localStorage.getItem(STORAGE_TRADES_KEY);
             const savedNotes = localStorage.getItem(STORAGE_NOTES_KEY);
+            const savedDeposits = localStorage.getItem(STORAGE_DEPOSITS_KEY);
 
             if (savedTrades) {
                 try { trades = JSON.parse(savedTrades); } catch (e) { trades = [...defaultTrades]; }
@@ -725,6 +986,13 @@
                 notes = [...defaultNotes];
                 saveNotesToStorage();
             }
+
+            if (savedDeposits) {
+                try { deposits = JSON.parse(savedDeposits); } catch (e) { deposits = [...defaultDeposits]; }
+            } else {
+                deposits = [...defaultDeposits];
+                saveDepositsToStorage();
+            }
         }
 
         function saveTradesToStorage() {
@@ -735,6 +1003,10 @@
             localStorage.setItem(STORAGE_NOTES_KEY, JSON.stringify(notes));
         }
 
+        function saveDepositsToStorage() {
+            localStorage.setItem(STORAGE_DEPOSITS_KEY, JSON.stringify(deposits));
+        }
+
         // --- TABLARARO O'TISH (NAVIGATION) ---
         function switchTab(tabName) {
             // Barcha bo'limlarni yashirish
@@ -743,12 +1015,12 @@
 
             // Pastki tugmalar rangini yangilash
             document.querySelectorAll('.nav-btn').forEach(btn => {
-                btn.classList.remove('text-indigo-400');
-                btn.classList.add('text-slate-400');
+                btn.classList.remove('text-indigo-600', 'dark:text-indigo-400');
+                btn.classList.add('text-slate-500', 'dark:text-slate-400');
             });
             const activeBtn = document.getElementById(`nav-${tabName}`);
-            activeBtn.classList.remove('text-slate-400');
-            activeBtn.classList.add('text-indigo-400');
+            activeBtn.classList.remove('text-slate-500', 'dark:text-slate-400');
+            activeBtn.classList.add('text-indigo-600', 'dark:text-indigo-400');
 
             // FAB tugmasini faqat Jurnal bo'limida ko'rsatish
             const fab = document.getElementById('fabAddTrade');
@@ -757,6 +1029,10 @@
                 renderChart(getFilteredTrades());
             } else {
                 fab.classList.add('hidden');
+            }
+
+            if (tabName === 'settings') {
+                renderDeposits();
             }
 
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -784,7 +1060,7 @@
                 if (btn.dataset.filterRes === res) {
                     btn.className = 'filter-res-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition';
                 } else {
-                    btn.className = 'filter-res-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+                    btn.className = 'filter-res-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition';
                 }
             });
             applyFilters();
@@ -833,10 +1109,48 @@
             renderChart(filtered);
             renderTradesList(filtered);
             renderNotes();
+            renderDeposits();
         }
 
-        // --- KPI STATISTIKANI YANGILASH ---
+        // --- BALANS VA KPI STATISTIKANI YANGILASH ---
         function updateKPIs(list) {
+            // 1. Umumiy depozit va barcha savdolar bo'yicha Joriy Balans
+            let totalDeposited = 0;
+            let totalWithdrawn = 0;
+            deposits.forEach(d => {
+                const amt = Number(d.amount) || 0;
+                if (d.type === 'withdraw') totalWithdrawn += amt;
+                else totalDeposited += amt;
+            });
+
+            let allTimeNetPnl = 0;
+            trades.forEach(t => {
+                allTimeNetPnl += (Number(t.pnl) || 0);
+            });
+
+            const netCapital = totalDeposited - totalWithdrawn;
+            const currentBalance = netCapital + allTimeNetPnl;
+            const roiPercent = totalDeposited > 0 ? ((allTimeNetPnl / totalDeposited) * 100) : 0;
+
+            document.getElementById('kpiCurrentBalance').textContent = `${currentBalance < 0 ? '-' : ''}$${Math.abs(currentBalance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            document.getElementById('kpiTotalDeposited').textContent = `$${totalDeposited.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            document.getElementById('kpiTotalWithdrawn').textContent = `$${totalWithdrawn.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            
+            const roiBadge = document.getElementById('kpiRoiBadge');
+            roiBadge.textContent = `${roiPercent >= 0 ? '+' : ''}${roiPercent.toFixed(1)}% ROI`;
+            if (roiPercent >= 0) {
+                roiBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-lg bg-emerald-400/20 text-emerald-300 border border-emerald-400/30';
+            } else {
+                roiBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-lg bg-rose-400/20 text-rose-200 border border-rose-400/30';
+            }
+            document.getElementById('kpiNetSummaryText').textContent = `Sof foyda/zarar: ${allTimeNetPnl >= 0 ? '+' : '-'}$${Math.abs(allTimeNetPnl).toFixed(2)}`;
+
+            // Settings sahifasidagi kapital ma'lumotlari
+            document.getElementById('settingsTotalDep').textContent = `$${totalDeposited.toFixed(2)}`;
+            document.getElementById('settingsTotalWith').textContent = `$${totalWithdrawn.toFixed(2)}`;
+            document.getElementById('settingsNetCapital').textContent = `$${netCapital.toFixed(2)}`;
+
+            // 2. Filtrlangan savdolar bo'yicha KPI
             let grossProfit = 0;
             let grossLoss = 0;
             let totalPips = 0;
@@ -863,16 +1177,16 @@
             // Net PnL
             const netEl = document.getElementById('kpiNetPnl');
             netEl.textContent = `${netPnl >= 0 ? '+' : '-'}$${Math.abs(netPnl).toFixed(2)}`;
-            netEl.className = `text-xl font-extrabold tracking-tight ${netPnl > 0 ? 'text-emerald-400' : netPnl < 0 ? 'text-rose-400' : 'text-white'}`;
+            netEl.className = `text-xl font-extrabold tracking-tight ${netPnl > 0 ? 'text-emerald-600 dark:text-emerald-400' : netPnl < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`;
 
             // Badge
             const badgeEl = document.getElementById('kpiNetBadge');
             if (netPnl >= 0) {
                 badgeEl.textContent = 'Foydada';
-                badgeEl.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400';
+                badgeEl.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
             } else {
                 badgeEl.textContent = 'Zararda';
-                badgeEl.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-400';
+                badgeEl.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-400';
             }
 
             document.getElementById('kpiTotalPips').textContent = `${totalPips >= 0 ? '+' : ''}${totalPips.toFixed(1)} pips`;
@@ -895,7 +1209,7 @@
             document.getElementById('chartModeLabel').textContent = labels[mode];
 
             document.querySelectorAll('.chart-mode-btn').forEach(btn => {
-                btn.className = 'chart-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-white';
+                btn.className = 'chart-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold transition text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
             });
             const activeBtn = document.getElementById(`btn-chart-${mode}`);
             if (mode === 'profit') {
@@ -925,7 +1239,7 @@
 
             // Xronologik tartibda saralash (eski -> yangi)
             const chronological = [...list].reverse();
-            const labels = chronological.map((t, i) => `${t.date.slice(5)} (${t.pair})`);
+            const labels = chronological.map(t => `${t.date.slice(5)} (${t.pair})`);
             
             let datasets = [];
 
@@ -941,10 +1255,10 @@
                 datasets = [
                     {
                         type: 'line',
-                        label: 'Umumiy Balans ($)',
+                        label: 'Sof O\'sish ($)',
                         data: cumulativeData,
                         borderColor: '#6366f1',
-                        backgroundColor: 'rgba(99, 102, 241, 0.12)',
+                        backgroundColor: 'rgba(99, 102, 241, 0.14)',
                         borderWidth: 2.5,
                         tension: 0.35,
                         fill: true,
@@ -955,7 +1269,7 @@
                         type: 'bar',
                         label: 'Savdo natijasi ($)',
                         data: individualData,
-                        backgroundColor: individualData.map(v => v >= 0 ? 'rgba(16, 185, 129, 0.7)' : 'rgba(244, 63, 94, 0.7)'),
+                        backgroundColor: individualData.map(v => v >= 0 ? 'rgba(16, 185, 129, 0.75)' : 'rgba(244, 63, 94, 0.75)'),
                         borderRadius: 5,
                         barPercentage: 0.5
                     }
@@ -1032,6 +1346,11 @@
         }
 
         function getChartOptions() {
+            const isDark = currentTheme === 'dark';
+            const tickColor = isDark ? '#64748b' : '#475569';
+            const gridColor = isDark ? 'rgba(51, 65, 85, 0.35)' : 'rgba(203, 213, 225, 0.6)';
+            const legendColor = isDark ? '#94a3b8' : '#334155';
+
             return {
                 responsive: true,
                 maintainAspectRatio: false,
@@ -1039,10 +1358,10 @@
                 plugins: {
                     legend: {
                         display: currentChartMode === 'separate' || currentChartMode === 'combined',
-                        labels: { color: '#94a3b8', boxWidth: 10, font: { size: 10, family: 'Inter' } }
+                        labels: { color: legendColor, boxWidth: 10, font: { size: 10, family: 'Inter' } }
                     },
                     tooltip: {
-                        backgroundColor: '#0f172a',
+                        backgroundColor: isDark ? '#0f172a' : '#1e293b',
                         titleColor: '#f8fafc',
                         bodyColor: '#cbd5e1',
                         borderColor: '#334155',
@@ -1053,12 +1372,12 @@
                 scales: {
                     x: {
                         grid: { display: false },
-                        ticks: { color: '#64748b', font: { size: 9 }, maxRotation: 0 }
+                        ticks: { color: tickColor, font: { size: 9 }, maxRotation: 0 }
                     },
                     y: {
-                        grid: { color: 'rgba(51, 65, 85, 0.35)' },
+                        grid: { color: gridColor },
                         ticks: {
-                            color: '#64748b',
+                            color: tickColor,
                             font: { size: 10 },
                             callback: (val) => '$' + val
                         }
@@ -1074,8 +1393,8 @@
 
             if (list.length === 0) {
                 container.innerHTML = `
-                    <div class="bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl p-8 text-center space-y-2">
-                        <p class="text-sm font-semibold text-slate-300">Savdolar topilmadi</p>
+                    <div class="bg-white dark:bg-slate-900/60 border border-dashed border-slate-300 dark:border-slate-800 rounded-2xl p-8 text-center space-y-2">
+                        <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">Savdolar topilmadi</p>
                         <p class="text-xs text-slate-500">Filtrni o'zgartiring yoki "+ Tezkor qo'shish" tugmasini bosing.</p>
                     </div>
                 `;
@@ -1087,42 +1406,42 @@
                 const pnlFormatted = `${isProfit ? '+' : '-'}$${Math.abs(trade.pnl).toFixed(2)}`;
                 const pipsFormatted = trade.pips ? `${trade.pips > 0 ? '+' : ''}${trade.pips} pips` : '';
                 const dirBadge = trade.direction === 'BUY'
-                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                    : 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+                    : 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30';
 
                 return `
-                    <div class="bg-slate-900/90 border border-slate-800/90 rounded-2xl p-3.5 space-y-2 transition hover:border-slate-700">
+                    <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800/90 rounded-2xl p-3.5 space-y-2 shadow-sm transition hover:border-slate-300 dark:hover:border-slate-700">
                         <div class="flex items-start justify-between gap-2">
                             <div class="flex items-center gap-2.5">
-                                <div class="w-10 h-10 rounded-xl ${isProfit ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'} flex items-center justify-center font-extrabold text-xs">
+                                <div class="w-10 h-10 rounded-xl ${isProfit ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'} flex items-center justify-center font-extrabold text-xs">
                                     ${trade.pair.slice(0, 3)}
                                 </div>
                                 <div>
                                     <div class="flex items-center gap-1.5">
-                                        <span class="font-bold text-sm text-white">${escapeHtml(trade.pair)}</span>
+                                        <span class="font-bold text-sm text-slate-900 dark:text-white">${escapeHtml(trade.pair)}</span>
                                         <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border ${dirBadge}">${trade.direction}</span>
-                                        <span class="text-[11px] font-medium text-slate-400">${trade.lot} lot</span>
+                                        <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">${trade.lot} lot</span>
                                     </div>
-                                    <div class="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2 mt-0.5">
                                         <span>${trade.date}</span>
-                                        ${trade.setup ? `<span class="text-indigo-400">• ${escapeHtml(trade.setup)}</span>` : ''}
+                                        ${trade.setup ? `<span class="text-indigo-600 dark:text-indigo-400">• ${escapeHtml(trade.setup)}</span>` : ''}
                                     </div>
                                 </div>
                             </div>
 
                             <div class="text-right">
-                                <div class="text-sm font-extrabold ${isProfit ? 'text-emerald-400' : 'text-rose-400'}">${pnlFormatted}</div>
-                                ${pipsFormatted ? `<div class="text-[11px] font-medium text-slate-400">${pipsFormatted}</div>` : ''}
+                                <div class="text-sm font-extrabold ${isProfit ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${pnlFormatted}</div>
+                                ${pipsFormatted ? `<div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">${pipsFormatted}</div>` : ''}
                             </div>
                         </div>
 
-                        ${trade.note ? `<p class="text-xs text-slate-300 bg-slate-950/70 rounded-xl px-3 py-2 border border-slate-800/60">${escapeHtml(trade.note)}</p>` : ''}
+                        ${trade.note ? `<p class="text-xs text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-950/70 rounded-xl px-3 py-2 border border-slate-200/80 dark:border-slate-800/60">${escapeHtml(trade.note)}</p>` : ''}
 
                         <div class="flex justify-end gap-2 pt-1">
-                            <button onclick="editTrade('${trade.id}')" class="text-[11px] font-semibold text-slate-400 hover:text-indigo-400 px-2 py-1 rounded-lg bg-slate-950 border border-slate-800">
+                            <button onclick="editTrade('${trade.id}')" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
                                 Tahrirlash
                             </button>
-                            <button onclick="deleteTrade('${trade.id}')" class="text-[11px] font-semibold text-slate-400 hover:text-rose-400 px-2 py-1 rounded-lg bg-slate-950 border border-slate-800">
+                            <button onclick="deleteTrade('${trade.id}')" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
                                 O'chirish
                             </button>
                         </div>
@@ -1165,11 +1484,11 @@
             const buyBtn = document.getElementById('dirBuyBtn');
             const sellBtn = document.getElementById('dirSellBtn');
             if (dir === 'BUY') {
-                buyBtn.className = 'py-2.5 rounded-xl font-bold text-xs border border-emerald-500 bg-emerald-500/20 text-emerald-400 transition';
-                sellBtn.className = 'py-2.5 rounded-xl font-bold text-xs border border-slate-800 bg-slate-950 text-slate-400 transition';
+                buyBtn.className = 'py-2.5 rounded-xl font-bold text-xs border border-emerald-500 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 transition';
+                sellBtn.className = 'py-2.5 rounded-xl font-bold text-xs border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 transition';
             } else {
-                sellBtn.className = 'py-2.5 rounded-xl font-bold text-xs border border-rose-500 bg-rose-500/20 text-rose-400 transition';
-                buyBtn.className = 'py-2.5 rounded-xl font-bold text-xs border border-slate-800 bg-slate-950 text-slate-400 transition';
+                sellBtn.className = 'py-2.5 rounded-xl font-bold text-xs border border-rose-500 bg-rose-500/20 text-rose-600 dark:text-rose-400 transition';
+                buyBtn.className = 'py-2.5 rounded-xl font-bold text-xs border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 transition';
             }
         }
 
@@ -1230,6 +1549,104 @@
             showToast('Savdo o\'chirildi', '🗑️');
         }
 
+        // --- DEPOZIT VA PUL YECHISH LOGIKASI ---
+        function openDepositModal(type = 'deposit') {
+            document.getElementById('depositAmount').value = '';
+            document.getElementById('depositNote').value = '';
+            document.getElementById('depositDate').value = getRelativeDate(0);
+            setDepositType(type);
+            document.getElementById('depositModal').classList.remove('hidden');
+        }
+
+        function closeDepositModal() {
+            document.getElementById('depositModal').classList.add('hidden');
+        }
+
+        function setDepositType(type) {
+            document.getElementById('depositType').value = type;
+            const depBtn = document.getElementById('txTypeDepBtn');
+            const withBtn = document.getElementById('txTypeWithBtn');
+            const titleEl = document.getElementById('depositModalTitle');
+            const submitBtn = document.getElementById('depositSubmitBtn');
+
+            if (type === 'deposit') {
+                titleEl.textContent = 'Depozit kiritish (Hisobni to\'ldirish)';
+                depBtn.className = 'py-2.5 rounded-xl font-bold text-xs border border-emerald-500 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 transition';
+                withBtn.className = 'py-2.5 rounded-xl font-bold text-xs border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 transition';
+                submitBtn.className = 'w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg active:scale-[0.98] transition';
+                submitBtn.textContent = 'Depozitni Saqlash';
+            } else {
+                titleEl.textContent = 'Pul yechish (Withdrawal)';
+                withBtn.className = 'py-2.5 rounded-xl font-bold text-xs border border-amber-500 bg-amber-500/20 text-amber-600 dark:text-amber-400 transition';
+                depBtn.className = 'py-2.5 rounded-xl font-bold text-xs border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 transition';
+                submitBtn.className = 'w-full py-3.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow-lg active:scale-[0.98] transition';
+                submitBtn.textContent = 'Yechishni Saqlash';
+            }
+        }
+
+        function saveDeposit(e) {
+            e.preventDefault();
+            const type = document.getElementById('depositType').value;
+            const amount = parseFloat(document.getElementById('depositAmount').value) || 0;
+            const date = document.getElementById('depositDate').value;
+            const note = document.getElementById('depositNote').value.trim();
+
+            if (amount <= 0) return;
+
+            deposits.unshift({
+                id: 'd_' + Date.now(),
+                type,
+                amount,
+                date,
+                note: note || (type === 'deposit' ? 'Hisob to\'ldirildi' : 'Hisobdan yechildi')
+            });
+
+            saveDepositsToStorage();
+            renderAll();
+            closeDepositModal();
+            showToast(type === 'deposit' ? 'Depozit qo\'shildi' : 'Pul yechish qayd etildi');
+        }
+
+        function deleteDeposit(id) {
+            deposits = deposits.filter(d => d.id !== id);
+            saveDepositsToStorage();
+            renderAll();
+            showToast('Operatsiya o\'chirildi', '🗑️');
+        }
+
+        function renderDeposits() {
+            const container = document.getElementById('depositsList');
+            if (!container) return;
+
+            if (deposits.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-500 text-center py-3">Hozircha depozit operatsiyalari yo'q.</p>`;
+                return;
+            }
+
+            const sorted = [...deposits].sort((a, b) => new Date(b.date) - new Date(a.date));
+            container.innerHTML = sorted.map(d => {
+                const isDep = d.type !== 'withdraw';
+                return `
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs font-bold ${isDep ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}">
+                                    ${isDep ? '+$' : '-$'}${Number(d.amount).toFixed(2)}
+                                </span>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                                    ${isDep ? 'Depozit' : 'Yechish'}
+                                </span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${d.date} • ${escapeHtml(d.note)}</p>
+                        </div>
+                        <button onclick="deleteDeposit('${d.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 transition" title="O'chirish">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
         // --- 2-BO'LIM: PIPS KALKULYATORI LOGIKASI ---
         function onInstrumentChange() {
             const select = document.getElementById('calcInstrument');
@@ -1270,11 +1687,11 @@
             const plusBtn = document.getElementById('signPlusBtn');
             const minusBtn = document.getElementById('signMinusBtn');
             if (sign === 1) {
-                plusBtn.className = 'px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[11px] font-bold border border-emerald-500/40';
-                minusBtn.className = 'px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[11px] font-bold';
+                plusBtn.className = 'px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold border border-emerald-500/40';
+                minusBtn.className = 'px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-[11px] font-bold';
             } else {
-                minusBtn.className = 'px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[11px] font-bold border border-rose-500/40';
-                plusBtn.className = 'px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[11px] font-bold';
+                minusBtn.className = 'px-2 py-0.5 rounded bg-rose-500/20 text-rose-600 dark:text-rose-400 text-[11px] font-bold border border-rose-500/40';
+                plusBtn.className = 'px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-[11px] font-bold';
             }
             calculatePips();
         }
@@ -1284,7 +1701,6 @@
             const rawPips = Math.abs(parseFloat(document.getElementById('calcPipsCount').value) || 0);
             const pipPerStandardLot = parseFloat(document.getElementById('calcPipPerLot').value) || 10;
 
-            // Lot turini ko'rsatish
             const lotLabel = document.getElementById('lotTypeLabel');
             if (lot < 0.1) lotLabel.textContent = 'Mikro lot';
             else if (lot < 1) lotLabel.textContent = 'Mini lot';
@@ -1302,11 +1718,11 @@
             totalEl.textContent = `${totalUsd >= 0 ? '+' : '-'}$${Math.abs(totalUsd).toFixed(2)}`;
 
             if (totalUsd >= 0) {
-                totalEl.className = 'text-2xl font-black text-emerald-400';
-                cardEl.className = 'rounded-2xl p-4 bg-gradient-to-br from-slate-950 to-slate-900 border border-emerald-500/30 space-y-3';
+                totalEl.className = 'text-2xl font-black text-emerald-600 dark:text-emerald-400';
+                cardEl.className = 'rounded-2xl p-4 bg-slate-50 dark:bg-gradient-to-br dark:from-slate-950 dark:to-slate-900 border border-emerald-500/30 space-y-3';
             } else {
-                totalEl.className = 'text-2xl font-black text-rose-400';
-                cardEl.className = 'rounded-2xl p-4 bg-gradient-to-br from-slate-950 to-slate-900 border border-rose-500/30 space-y-3';
+                totalEl.className = 'text-2xl font-black text-rose-600 dark:text-rose-400';
+                cardEl.className = 'rounded-2xl p-4 bg-slate-50 dark:bg-gradient-to-br dark:from-slate-950 dark:to-slate-900 border border-rose-500/30 space-y-3';
             }
         }
 
@@ -1338,7 +1754,7 @@
                 if (btn.dataset.ntag === tag) {
                     btn.className = 'note-tag-btn shrink-0 px-3 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white';
                 } else {
-                    btn.className = 'note-tag-btn shrink-0 px-3 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 border border-slate-800 text-slate-300';
+                    btn.className = 'note-tag-btn shrink-0 px-3 py-1 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300';
                 }
             });
             renderNotes();
@@ -1358,8 +1774,8 @@
 
             if (filtered.length === 0) {
                 container.innerHTML = `
-                    <div class="bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl p-8 text-center space-y-2">
-                        <p class="text-sm font-semibold text-slate-300">Qaydlar topilmadi</p>
+                    <div class="bg-white dark:bg-slate-900/60 border border-dashed border-slate-300 dark:border-slate-800 rounded-2xl p-8 text-center space-y-2">
+                        <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">Qaydlar topilmadi</p>
                         <p class="text-xs text-slate-500">Yangi savdo rejasi yoki qoidalaringizni yozib qo'ying.</p>
                     </div>
                 `;
@@ -1368,36 +1784,36 @@
 
             container.innerHTML = filtered.map(note => {
                 const tagColors = {
-                    'Bozor tahlili': 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30',
-                    'Qoidalar': 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-                    'Psixologiya': 'bg-amber-500/15 text-amber-400 border-amber-500/30',
-                    'Xatolar': 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                    'Bozor tahlili': 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30',
+                    'Qoidalar': 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
+                    'Psixologiya': 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30',
+                    'Xatolar': 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'
                 };
-                const badgeClass = tagColors[note.tag] || 'bg-slate-800 text-slate-300 border-slate-700';
+                const badgeClass = tagColors[note.tag] || 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700';
 
                 return `
-                    <div class="bg-slate-900/90 border ${note.pinned ? 'border-indigo-500/50' : 'border-slate-800/90'} rounded-2xl p-4 space-y-2.5 shadow-sm">
+                    <div class="bg-white dark:bg-slate-900/90 border ${note.pinned ? 'border-indigo-500/50' : 'border-slate-200 dark:border-slate-800/90'} rounded-2xl p-4 space-y-2.5 shadow-sm">
                         <div class="flex items-start justify-between gap-2">
                             <div class="space-y-1">
                                 <div class="flex items-center gap-1.5 flex-wrap">
-                                    ${note.pinned ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">📌 Qadalgan</span>' : ''}
+                                    ${note.pinned ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">📌 Qadalgan</span>' : ''}
                                     <span class="text-[10px] font-semibold px-2 py-0.5 rounded border ${badgeClass}">${escapeHtml(note.tag)}</span>
-                                    <span class="text-[10px] text-slate-500">${note.date}</span>
+                                    <span class="text-[10px] text-slate-400 dark:text-slate-500">${note.date}</span>
                                 </div>
-                                <h3 class="text-sm font-bold text-white">${escapeHtml(note.title)}</h3>
+                                <h3 class="text-sm font-bold text-slate-900 dark:text-white">${escapeHtml(note.title)}</h3>
                             </div>
                         </div>
 
-                        <p class="text-xs text-slate-300 whitespace-pre-line leading-relaxed bg-slate-950/60 p-3 rounded-xl border border-slate-800/60">${escapeHtml(note.content)}</p>
+                        <p class="text-xs text-slate-700 dark:text-slate-300 whitespace-pre-line leading-relaxed bg-slate-50 dark:bg-slate-950/60 p-3 rounded-xl border border-slate-200/80 dark:border-slate-800/60">${escapeHtml(note.content)}</p>
 
                         <div class="flex justify-end gap-2">
-                            <button onclick="togglePinNote('${note.id}')" class="text-[11px] font-semibold text-slate-400 hover:text-indigo-400 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800">
+                            <button onclick="togglePinNote('${note.id}')" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
                                 ${note.pinned ? 'Yechish' : 'Qadash'}
                             </button>
-                            <button onclick="editNote('${note.id}')" class="text-[11px] font-semibold text-slate-400 hover:text-indigo-400 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800">
+                            <button onclick="editNote('${note.id}')" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
                                 Tahrirlash
                             </button>
-                            <button onclick="deleteNote('${note.id}')" class="text-[11px] font-semibold text-slate-400 hover:text-rose-400 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800">
+                            <button onclick="deleteNote('${note.id}')" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
                                 O'chirish
                             </button>
                         </div>
@@ -1476,13 +1892,26 @@
             showToast('Qayd o\'chirildi', '🗑️');
         }
 
-        // --- ZAXIRA NUSXA VA EKSPORT (BACKUP / CSV / JSON) ---
-        function openBackupModal() {
-            document.getElementById('backupModal').classList.remove('hidden');
+        // --- ZAXIRA NUSXA VA EKSPORT (BACKUP / CSV / JSON / RESET) ---
+        function openResetConfirmModal() {
+            document.getElementById('resetConfirmModal').classList.remove('hidden');
         }
 
-        function closeBackupModal() {
-            document.getElementById('backupModal').classList.add('hidden');
+        function closeResetConfirmModal() {
+            document.getElementById('resetConfirmModal').classList.add('hidden');
+        }
+
+        function confirmClearAllData() {
+            trades = [];
+            notes = [];
+            deposits = [];
+            saveTradesToStorage();
+            saveNotesToStorage();
+            saveDepositsToStorage();
+            populatePairFilter();
+            renderAll();
+            closeResetConfirmModal();
+            showToast('Barcha ma\'lumotlar tozalandi', '🧹');
         }
 
         function exportCSV() {
@@ -1500,14 +1929,12 @@
             const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
             downloadFile(csvContent, `treyding-jurnali-${getRelativeDate(0)}.csv`, 'text/csv;charset=utf-8;');
             showToast('CSV jadval yuklab olindi');
-            closeBackupModal();
         }
 
         function exportJSON() {
-            const payload = JSON.stringify({ trades, notes, exportedAt: new Date().toISOString() }, null, 2);
+            const payload = JSON.stringify({ trades, notes, deposits, exportedAt: new Date().toISOString() }, null, 2);
             downloadFile(payload, `treyding-jurnali-backup-${getRelativeDate(0)}.json`, 'application/json');
             showToast('Zaxira nusxa yuklab olindi');
-            closeBackupModal();
         }
 
         function importJSON(event) {
@@ -1519,12 +1946,13 @@
                     const data = JSON.parse(e.target.result);
                     if (Array.isArray(data.trades)) trades = data.trades;
                     if (Array.isArray(data.notes)) notes = data.notes;
+                    if (Array.isArray(data.deposits)) deposits = data.deposits;
                     saveTradesToStorage();
                     saveNotesToStorage();
+                    saveDepositsToStorage();
                     populatePairFilter();
                     renderAll();
                     showToast('Ma\'lumotlar muvaffaqiyatli tiklandi!');
-                    closeBackupModal();
                 } catch (err) {
                     showToast('Fayl formati noto\'g\'ri', '⚠️');
                 }
