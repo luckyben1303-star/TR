@@ -1,2318 +1,1571 @@
 <!DOCTYPE html>
 <html lang="uz" class="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Treyding Jurnali — Mobil Terminal</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            obsidian: '#070b12',
-            slatecard: '#0e1522',
-            slateelevated: '#151f32',
-            borderdark: '#1e2b42',
-            emeraldtrade: '#10b981',
-            crimsontrade: '#f43f5e',
-          }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Treyding Jurnali — Smartfon uchun</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js grafiklar uchun -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Inter shrifti -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e32',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        }
+                    }
+                }
+            }
         }
-      }
-    }
-  </script>
-  <style>
-    /* Maxsus uslublar va mobil qulaylik */
-    :root {
-      color-scheme: dark;
-    }
-
-    * {
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #070b12;
-      color: #f1f5f9;
-      overflow-x: hidden;
-      padding-bottom: 92px; /* Pastki navigatsiya uchun bo'sh joy */
-    }
-
-    .font-mono-num {
-      font-family: 'JetBrains Mono', monospace;
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* Silliq scrollbar yashirish (gorizontal filtrlar uchun) */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-
-    /* Grafik kanvasi */
-    #pnlCanvas {
-      width: 100%;
-      height: 230px;
-      display: block;
-      touch-action: pan-y;
-    }
-
-    /* Modal animatsiyasi */
-    @keyframes slideUpSheet {
-      from {
-        transform: translateY(100%);
-        opacity: 0.6;
-      }
-      to {
-        transform: translateY(0);
-        opacity: 1;
-      }
-    }
-
-    .sheet-animate {
-      animation: slideUpSheet 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    /* Toast xabarnoma */
-    @keyframes fadeToast {
-      0% { opacity: 0; transform: translate(-50%, 10px); }
-      15% { opacity: 1; transform: translate(-50%, 0); }
-      85% { opacity: 1; transform: translate(-50%, 0); }
-      100% { opacity: 0; transform: translate(-50%, -8px); }
-    }
-
-    .toast-anim {
-      animation: fadeToast 2.4s ease forwards;
-    }
-  </style>
+    </script>
+    <style>
+        /* Mobil qurilmalar uchun maxsus moslashuvlar */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #090d16;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        /* Scrollbarni yashirish (gorizontal filtrlar uchun) */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Pastki menyu va modal animatsiyalari */
+        .tab-content {
+            animation: fadeIn 0.2s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Xavfsiz zona (iPhone notch va pastki chiziq uchun) */
+        .pb-safe {
+            padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+        }
+        .bottom-nav-safe {
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+    </style>
 </head>
-<body class="bg-obsidian text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
 
-  <!-- Toast Xabarnoma Konteyneri -->
-  <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-[80] pointer-events-none w-[90%] max-w-md flex justify-center"></div>
-
-  <!-- Yuqori Sarlavha (Header) -->
-  <header class="sticky top-0 z-30 bg-obsidian/90 backdrop-blur-md border-b border-borderdark">
-    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/20 to-cyan-500/10 border border-emerald-500/30 flex items-center justify-center shrink-0">
-          <!-- Inline SVG Logo -->
-          <svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 17l6-6 4 4 8-8"/>
-            <path d="M17 7h4v4"/>
-          </svg>
-        </div>
-        <div class="truncate">
-          <h1 class="text-base font-bold tracking-tight text-white truncate">Treyding Jurnali</h1>
-          <p class="text-[11px] text-slate-400 truncate">Mobil Savdo Terminali</p>
-        </div>
-      </div>
-
-      <!-- JSON Eksport / Import Tugmalari -->
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button
-          id="exportJsonBtn"
-          type="button"
-          title="Ma'lumotlarni JSON ko'rinishda yuklab olish"
-          class="min-h-[40px] px-2.5 rounded-xl bg-slatecard hover:bg-slateelevated active:scale-95 border border-borderdark text-xs font-medium text-slate-300 flex items-center gap-1.5 transition"
-        >
-          <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-            <polyline points="7 10 12 15 17 10"/>
-            <line x1="12" y1="15" x2="12" y2="3"/>
-          </svg>
-          <span>JSON</span>
-        </button>
-
-        <button
-          id="importJsonTriggerBtn"
-          type="button"
-          title="JSON fayldan ma'lumotlarni tiklash"
-          class="min-h-[40px] px-2.5 rounded-xl bg-slatecard hover:bg-slateelevated active:scale-95 border border-borderdark text-xs font-medium text-slate-300 flex items-center gap-1.5 transition"
-        >
-          <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-            <polyline points="17 8 12 3 7 8"/>
-            <line x1="12" y1="3" x2="12" y2="15"/>
-          </svg>
-          <span>Yuklash</span>
-        </button>
-        <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
-      </div>
-    </div>
-  </header>
-
-  <!-- Asosiy Kontent Konteyneri -->
-  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
-
-    <!-- ========================================================= -->
-    <!-- 1-BO'LIM: JURNAL                                          -->
-    <!-- ========================================================= -->
-    <section id="section-journal" class="space-y-4">
-
-      <!-- KPI Xulosa Paneli -->
-      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-        <!-- Sof Foyda / Zarar (Net P&L) -->
-        <div class="col-span-2 sm:col-span-1 bg-slatecard border border-borderdark rounded-2xl p-3 flex flex-col justify-between">
-          <span class="text-[11px] font-medium text-slate-400">Sof Natija (Net P&L)</span>
-          <span id="kpiNetPnl" class="text-lg font-bold font-mono-num mt-1 text-emerald-400">$0.00</span>
-        </div>
-
-        <!-- Win Rate -->
-        <div class="bg-slatecard border border-borderdark rounded-2xl p-3 flex flex-col justify-between">
-          <span class="text-[11px] font-medium text-slate-400">Yutuq Foizi (Win %)</span>
-          <span id="kpiWinRate" class="text-lg font-bold font-mono-num mt-1 text-sky-400">0.0%</span>
-        </div>
-
-        <!-- Jami Foyda -->
-        <div class="bg-slatecard border border-borderdark rounded-2xl p-3 flex flex-col justify-between">
-          <span class="text-[11px] font-medium text-slate-400">Jami Foyda</span>
-          <span id="kpiTotalProfit" class="text-base font-bold font-mono-num mt-1 text-emerald-400">+$0.00</span>
-        </div>
-
-        <!-- Jami Zarar -->
-        <div class="bg-slatecard border border-borderdark rounded-2xl p-3 flex flex-col justify-between">
-          <span class="text-[11px] font-medium text-slate-400">Jami Zarar</span>
-          <span id="kpiTotalLoss" class="text-base font-bold font-mono-num mt-1 text-rose-400">-$0.00</span>
-        </div>
-
-        <!-- Savdolar Soni -->
-        <div class="col-span-2 sm:col-span-1 bg-slatecard border border-borderdark rounded-2xl p-3 flex items-center sm:flex-col justify-between sm:items-start">
-          <span class="text-[11px] font-medium text-slate-400">Savdolar Soni</span>
-          <span id="kpiTradeCount" class="text-base font-bold font-mono-num sm:mt-1 text-white">0 ta</span>
-        </div>
-      </div>
-
-      <!-- Interaktiv P&L Grafik Karta -->
-      <div class="bg-slatecard border border-borderdark rounded-2xl p-3.5 sm:p-4 space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div>
-            <h2 class="text-sm font-bold text-white flex items-center gap-2">
-              <span>Natijalar Grafigi</span>
-              <span id="chartModeBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
-                Birgalikda (Net)
-              </span>
-            </h2>
-            <p class="text-[11px] text-slate-400">Nuqtalarga bosing yoki suring — batafsil ko'rinadi</p>
-          </div>
-
-          <!-- Grafik Rejimini Tanlash Tugmalari -->
-          <div class="grid grid-cols-3 gap-1 bg-obsidian p-1 rounded-xl border border-borderdark">
-            <button
-              type="button"
-              data-chart-mode="combined"
-              class="chart-mode-btn min-h-[38px] px-2 rounded-lg text-[11px] font-semibold transition bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-            >
-              Birgalikda (Net)
-            </button>
-            <button
-              type="button"
-              data-chart-mode="profit"
-              class="chart-mode-btn min-h-[38px] px-2 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-white"
-            >
-              Faqat Foyda
-            </button>
-            <button
-              type="button"
-              data-chart-mode="loss"
-              class="chart-mode-btn min-h-[38px] px-2 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-white"
-            >
-              Faqat Zarar
-            </button>
-          </div>
-        </div>
-
-        <!-- Grafik Kanvasi + Interaktiv Tooltip -->
-        <div class="relative bg-obsidian/70 rounded-xl border border-borderdark/80 p-2 overflow-hidden">
-          <canvas id="pnlCanvas"></canvas>
-          <div
-            id="chartTooltip"
-            class="hidden pointer-events-none absolute top-2 left-2 z-10 bg-slateelevated/95 backdrop-blur-md border border-slate-600/60 rounded-xl px-3 py-2 text-xs shadow-xl max-w-[230px]"
-          ></div>
-        </div>
-
-        <!-- Grafik Legendasi -->
-        <div id="chartLegend" class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-0.5">
-          <div class="flex items-center gap-3">
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-              <span>Foyda ($)</span>
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
-              <span>Zarar ($)</span>
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-3 h-0.5 bg-sky-400"></span>
-              <span>Kumulyativ Net</span>
-            </span>
-          </div>
-          <span id="chartSummaryHint" class="font-mono-num text-slate-300"></span>
-        </div>
-      </div>
-
-      <!-- Tezkor Qo'shish Tugmasi + Filtrlar Paneli -->
-      <div class="bg-slatecard border border-borderdark rounded-2xl p-3.5 sm:p-4 space-y-3">
-        <!-- Tezkor Qo'shish + Tozalash -->
-        <div class="flex items-center gap-2.5">
-          <button
-            id="openQuickAddBtn"
-            type="button"
-            class="flex-1 min-h-[48px] px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 active:scale-[0.99] text-slate-950 font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition"
-          >
-            <svg class="w-5 h-5 stroke-[2.6]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <line x1="12" y1="5" x2="12" y2="19"/>
-              <line x1="5" y1="12" x2="19" y2="12"/>
-            </svg>
-            <span>+ Tezkor qo'shish</span>
-          </button>
-
-          <button
-            id="resetFiltersBtn"
-            type="button"
-            class="min-h-[48px] px-3.5 rounded-xl bg-slateelevated hover:bg-slate-700/70 active:scale-95 border border-borderdark text-xs font-semibold text-slate-300 transition shrink-0"
-          >
-            Tozalash
-          </button>
-        </div>
-
-        <!-- Qidiruv (Juftlik / Setup / Izoh) -->
-        <div class="relative">
-          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8"/>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-          </svg>
-          <input
-            id="filterSearchInput"
-            type="text"
-            placeholder="Juftlik (EURUSD, XAUUSD), setup yoki izoh bo'yicha qidiruv..."
-            class="w-full min-h-[44px] pl-10 pr-3.5 rounded-xl bg-obsidian border border-borderdark focus:border-emerald-500 focus:outline-none text-sm text-white placeholder-slate-500 transition"
-          />
-        </div>
-
-        <!-- 1-qator filtr: Natija ('Barchasi', 'Foyda', 'Zarar') -->
-        <div class="space-y-1.5">
-          <span class="text-[11px] font-medium text-slate-400 block">Natija bo'yicha</span>
-          <div id="outcomeFilterGroup" class="grid grid-cols-3 gap-1.5">
-            <button type="button" data-outcome="all" class="filter-outcome-btn min-h-[40px] rounded-xl text-xs font-semibold border bg-emerald-500/15 text-emerald-300 border-emerald-500/40 transition">
-              Barchasi
-            </button>
-            <button type="button" data-outcome="profit" class="filter-outcome-btn min-h-[40px] rounded-xl text-xs font-semibold border bg-obsidian text-slate-300 border-borderdark hover:border-slate-600 transition">
-              Foyda
-            </button>
-            <button type="button" data-outcome="loss" class="filter-outcome-btn min-h-[40px] rounded-xl text-xs font-semibold border bg-obsidian text-slate-300 border-borderdark hover:border-slate-600 transition">
-              Zarar
-            </button>
-          </div>
-        </div>
-
-        <!-- 2-qator filtr: Yo'nalish ('Barchasi', 'Buy/Long', 'Sell/Short') -->
-        <div class="space-y-1.5">
-          <span class="text-[11px] font-medium text-slate-400 block">Yo'nalish bo'yicha</span>
-          <div id="sideFilterGroup" class="grid grid-cols-3 gap-1.5">
-            <button type="button" data-side="all" class="filter-side-btn min-h-[40px] rounded-xl text-xs font-semibold border bg-sky-500/15 text-sky-300 border-sky-500/40 transition">
-              Barchasi
-            </button>
-            <button type="button" data-side="BUY" class="filter-side-btn min-h-[40px] rounded-xl text-xs font-semibold border bg-obsidian text-slate-300 border-borderdark hover:border-slate-600 transition">
-              Buy / Long
-            </button>
-            <button type="button" data-side="SELL" class="filter-side-btn min-h-[40px] rounded-xl text-xs font-semibold border bg-obsidian text-slate-300 border-borderdark hover:border-slate-600 transition">
-              Sell / Short
-            </button>
-          </div>
-        </div>
-
-        <!-- 3-qator filtr: Vaqt oralig'i ('Barchasi', 'Bugun', '7 kun', '30 kun') -->
-        <div class="space-y-1.5">
-          <span class="text-[11px] font-medium text-slate-400 block">Vaqt oralig'i</span>
-          <div id="timeframeFilterGroup" class="grid grid-cols-4 gap-1.5">
-            <button type="button" data-tf="all" class="filter-tf-btn min-h-[40px] rounded-xl text-xs font-semibold border bg-violet-500/15 text-violet-300 border-violet-500/40 transition">
-              Barchasi
-            </button>
-            <button type="button" data-tf="today" class="filter-tf-btn min-h-[40px] rounded-xl text-xs font-semibold border bg-obsidian text-slate-300 border-borderdark hover:border-slate-600 transition">
-              Bugun
-            </button>
-            <button type="button" data-tf="7d" class="filter-tf-btn min-h-[40px] rounded-xl text-xs font-semibold border bg-obsidian text-slate-300 border-borderdark hover:border-slate-600 transition">
-              7 kun
-            </button>
-            <button type="button" data-tf="30d" class="filter-tf-btn min-h-[40px] rounded-xl text-xs font-semibold border bg-obsidian text-slate-300 border-borderdark hover:border-slate-600 transition">
-              30 kun
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Savdolar Ro'yxati Sarlavhasi -->
-      <div class="flex items-center justify-between px-1">
-        <h3 class="text-sm font-bold text-slate-200">Savdolar Tarixi</h3>
-        <span id="filteredCountLabel" class="text-xs text-slate-400 font-mono-num">0 ta savdo</span>
-      </div>
-
-      <!-- Savdolar Kartalari Konteyneri -->
-      <div id="tradesListContainer" class="space-y-2.5"></div>
-    </section>
-
-    <!-- ========================================================= -->
-    <!-- 2-BO'LIM: PIP KALKULYATOR                                 -->
-    <!-- ========================================================= -->
-    <section id="section-calculator" class="hidden space-y-4">
-      <div class="bg-slatecard border border-borderdark rounded-2xl p-4 space-y-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-base font-bold text-white">Pip Kalkulyator</h2>
-            <p class="text-xs text-slate-400">1 pip qiymati va umumiy P&L ni tez hisoblang</p>
-          </div>
-          <span class="text-xs font-mono-num px-2.5 py-1 rounded-lg bg-obsidian border border-borderdark text-emerald-400" id="calcPipSizeBadge">
-            Pip: 0.0001
-          </span>
-        </div>
-
-        <!-- Juftlik / Aktiv -->
-        <div class="space-y-1.5">
-          <label for="calcPairSelect" class="block text-xs font-medium text-slate-300">Valyuta / Aktiv juftligi</label>
-          <select
-            id="calcPairSelect"
-            class="w-full min-h-[46px] px-3.5 rounded-xl bg-obsidian border border-borderdark focus:border-emerald-500 focus:outline-none text-sm font-semibold text-white"
-          >
-            <option value="EUR/USD">EUR/USD (Forex)</option>
-            <option value="GBP/USD">GBP/USD (Forex)</option>
-            <option value="AUD/USD">AUD/USD (Forex)</option>
-            <option value="USD/JPY">USD/JPY (Forex)</option>
-            <option value="USD/CHF">USD/CHF (Forex)</option>
-            <option value="XAU/USD">XAU/USD (Oltin)</option>
-            <option value="BTC/USD">BTC/USD (Kripto)</option>
-            <option value="CUSTOM">Maxsus Pip Qiymati (Custom)</option>
-          </select>
-        </div>
-
-        <!-- Maxsus Pip Qiymati (faqat CUSTOM tanlanganda ko'rinadi) -->
-        <div id="calcCustomPipWrap" class="hidden space-y-1.5 bg-obsidian/70 p-3 rounded-xl border border-borderdark">
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label for="calcCustomPipSize" class="block text-[11px] text-slate-400 mb-1">Pip hajmi (masalan 0.01)</label>
-              <input id="calcCustomPipSize" type="number" step="any" value="0.01" class="w-full min-h-[42px] px-3 rounded-xl bg-slatecard border border-borderdark text-sm font-mono-num text-white" />
+    <!-- YUQORI SARLAVHA (HEADER) -->
+    <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 px-4 py-3">
+        <div class="max-w-lg mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base font-bold tracking-tight text-white leading-tight">Treyding Jurnali</h1>
+                    <p class="text-[11px] text-slate-400 font-medium" id="headerSubtitle">Shaxsiy statistika va tahlil</p>
+                </div>
             </div>
-            <div>
-              <label for="calcCustomPipValPerLot" class="block text-[11px] text-slate-400 mb-1">1 lot uchun 1 pip ($)</label>
-              <input id="calcCustomPipValPerLot" type="number" step="any" value="10" class="w-full min-h-[42px] px-3 rounded-xl bg-slatecard border border-borderdark text-sm font-mono-num text-white" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Hisob Valyutasi -->
-        <div class="space-y-1.5">
-          <label class="block text-xs font-medium text-slate-300">Hisob valyutasi</label>
-          <div id="calcAccountCurrGroup" class="grid grid-cols-3 gap-2">
-            <button type="button" data-curr="USD" class="calc-curr-btn min-h-[42px] rounded-xl text-xs font-bold border bg-emerald-500/15 text-emerald-300 border-emerald-500/40">USD ($)</button>
-            <button type="button" data-curr="EUR" class="calc-curr-btn min-h-[42px] rounded-xl text-xs font-bold border bg-obsidian text-slate-300 border-borderdark">EUR (€)</button>
-            <button type="button" data-curr="GBP" class="calc-curr-btn min-h-[42px] rounded-xl text-xs font-bold border bg-obsidian text-slate-300 border-borderdark">GBP (£)</button>
-          </div>
-        </div>
-
-        <!-- Lot Hajmi + Tezkor Lot Tugmalari -->
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between">
-            <label for="calcLotInput" class="text-xs font-medium text-slate-300">Lot hajmi</label>
+            
+            <!-- Zaxira nusxa va eksport tugmalari -->
             <div class="flex items-center gap-1.5">
-              <button type="button" data-lot="0.01" class="calc-lot-preset min-h-[34px] px-2.5 rounded-lg bg-slateelevated hover:bg-slate-700 text-xs font-mono-num font-semibold text-slate-200 border border-borderdark">0.01</button>
-              <button type="button" data-lot="0.10" class="calc-lot-preset min-h-[34px] px-2.5 rounded-lg bg-slateelevated hover:bg-slate-700 text-xs font-mono-num font-semibold text-slate-200 border border-borderdark">0.10</button>
-              <button type="button" data-lot="0.50" class="calc-lot-preset min-h-[34px] px-2.5 rounded-lg bg-slateelevated hover:bg-slate-700 text-xs font-mono-num font-semibold text-slate-200 border border-borderdark">0.50</button>
-              <button type="button" data-lot="1.00" class="calc-lot-preset min-h-[34px] px-2.5 rounded-lg bg-slateelevated hover:bg-slate-700 text-xs font-mono-num font-semibold text-slate-200 border border-borderdark">1.00</button>
+                <button onclick="openBackupModal()" title="Ma'lumotlarni saqlash / yuklash" class="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 active:scale-95 transition flex items-center gap-1.5 text-xs font-medium">
+                    <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    <span class="hidden sm:inline">Saqlash</span>
+                </button>
             </div>
-          </div>
-          <input
-            id="calcLotInput"
-            type="number"
-            step="0.01"
-            min="0.001"
-            value="0.10"
-            class="w-full min-h-[46px] px-3.5 rounded-xl bg-obsidian border border-borderdark focus:border-emerald-500 focus:outline-none text-sm font-mono-num text-white"
-          />
         </div>
-
-        <!-- Kirish Narxi (ixtiyoriy) va Pipslar Soni -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="space-y-1.5">
-            <label for="calcEntryPrice" class="block text-xs font-medium text-slate-300">
-              Kirish narxi <span class="text-slate-500">(ixtiyoriy)</span>
-            </label>
-            <input
-              id="calcEntryPrice"
-              type="number"
-              step="any"
-              placeholder="Masalan: 154.20 / 2650.00"
-              class="w-full min-h-[46px] px-3.5 rounded-xl bg-obsidian border border-borderdark focus:border-emerald-500 focus:outline-none text-sm font-mono-num text-white placeholder-slate-600"
-            />
-          </div>
-
-          <div class="space-y-1.5">
-            <label for="calcPipsInput" class="block text-xs font-medium text-slate-300">Pipslar soni (pips)</label>
-            <input
-              id="calcPipsInput"
-              type="number"
-              step="any"
-              value="25"
-              class="w-full min-h-[46px] px-3.5 rounded-xl bg-obsidian border border-borderdark focus:border-emerald-500 focus:outline-none text-sm font-mono-num text-white"
-            />
-          </div>
-        </div>
-
-        <!-- Hisob-kitob Natijalari Kartalari -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-          <div class="bg-obsidian rounded-2xl p-3.5 border border-borderdark">
-            <span class="text-[11px] text-slate-400 block">Pip hajmi</span>
-            <span id="calcOutPipSize" class="text-base font-bold font-mono-num text-sky-400 mt-1 block">0.0001</span>
-          </div>
-
-          <div class="bg-obsidian rounded-2xl p-3.5 border border-borderdark">
-            <span class="text-[11px] text-slate-400 block">1 pip qiymati</span>
-            <span id="calcOutPerPip" class="text-base font-bold font-mono-num text-emerald-400 mt-1 block">$1.00</span>
-          </div>
-
-          <div class="bg-obsidian rounded-2xl p-3.5 border border-borderdark">
-            <span class="text-[11px] text-slate-400 block">Jami qiymat (P&L)</span>
-            <span id="calcOutTotal" class="text-lg font-bold font-mono-num text-emerald-400 mt-1 block">$25.00</span>
-          </div>
-        </div>
-
-        <!-- Jurnalga Yuborish Tugmasi -->
-        <button
-          id="sendCalcToJournalBtn"
-          type="button"
-          class="w-full min-h-[48px] px-4 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.99] text-slate-950 font-bold text-sm flex items-center justify-center gap-2 transition shadow-lg shadow-sky-500/20"
-        >
-          <svg class="w-4 h-4 stroke-[2.4]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <path d="M5 12h14"/>
-            <path d="M12 5l7 7-7 7"/>
-          </svg>
-          <span>Jurnalga yuborish</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- ========================================================= -->
-    <!-- 3-BO'LIM: NOTES (ESLATMALAR)                              -->
-    <!-- ========================================================= -->
-    <section id="section-notes" class="hidden space-y-4">
-      <!-- Yangi Eslatma Qo'shish / Tahrirlash Formasi -->
-      <div class="bg-slatecard border border-borderdark rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 id="noteFormTitle" class="text-base font-bold text-white">Yangi Eslatma</h2>
-          <button id="cancelNoteEditBtn" type="button" class="hidden text-xs text-rose-400 hover:text-rose-300 font-semibold">
-            Bekor qilish
-          </button>
-        </div>
-
-        <input id="noteEditId" type="hidden" />
-
-        <input
-          id="noteTitleInput"
-          type="text"
-          placeholder="Eslatma sarlavhasi (masalan: London sessiyasi rejasi)"
-          class="w-full min-h-[44px] px-3.5 rounded-xl bg-obsidian border border-borderdark focus:border-emerald-500 focus:outline-none text-sm text-white placeholder-slate-500"
-        />
-
-        <!-- Teg tanlash -->
-        <div class="flex flex-wrap gap-1.5" id="noteTagSelector">
-          <button type="button" data-note-tag="Tahlil" class="note-tag-btn min-h-[36px] px-3 rounded-xl text-xs font-semibold border bg-emerald-500/15 text-emerald-300 border-emerald-500/40">Tahlil</button>
-          <button type="button" data-note-tag="Psixologiya" class="note-tag-btn min-h-[36px] px-3 rounded-xl text-xs font-semibold border bg-obsidian text-slate-300 border-borderdark">Psixologiya</button>
-          <button type="button" data-note-tag="Qoida" class="note-tag-btn min-h-[36px] px-3 rounded-xl text-xs font-semibold border bg-obsidian text-slate-300 border-borderdark">Qoida</button>
-          <button type="button" data-note-tag="Xato" class="note-tag-btn min-h-[36px] px-3 rounded-xl text-xs font-semibold border bg-obsidian text-slate-300 border-borderdark">Xato</button>
-        </div>
-
-        <textarea
-          id="noteContentInput"
-          rows="3"
-          placeholder="Fikr, tahlil yoki savdo qoidasini yozing..."
-          class="w-full p-3.5 rounded-xl bg-obsidian border border-borderdark focus:border-emerald-500 focus:outline-none text-sm text-white placeholder-slate-500 resize-y"
-        ></textarea>
-
-        <button
-          id="saveNoteBtn"
-          type="button"
-          class="w-full min-h-[46px] rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-bold text-sm transition"
-        >
-          Eslatmani saqlash
-        </button>
-      </div>
-
-      <!-- Eslatmalarni Qidirish va Teg bo'yicha Filtrlash -->
-      <div class="bg-slatecard border border-borderdark rounded-2xl p-3.5 space-y-2.5">
-        <input
-          id="noteSearchInput"
-          type="text"
-          placeholder="Eslatmalardan qidirish..."
-          class="w-full min-h-[42px] px-3.5 rounded-xl bg-obsidian border border-borderdark focus:border-emerald-500 focus:outline-none text-sm text-white placeholder-slate-500"
-        />
-        <div id="noteFilterTags" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          <button type="button" data-filter-tag="Barchasi" class="note-filter-btn min-h-[36px] px-3 rounded-xl text-xs font-semibold border bg-sky-500/15 text-sky-300 border-sky-500/40 shrink-0">Barchasi</button>
-          <button type="button" data-filter-tag="Tahlil" class="note-filter-btn min-h-[36px] px-3 rounded-xl text-xs font-semibold border bg-obsidian text-slate-300 border-borderdark shrink-0">Tahlil</button>
-          <button type="button" data-filter-tag="Psixologiya" class="note-filter-btn min-h-[36px] px-3 rounded-xl text-xs font-semibold border bg-obsidian text-slate-300 border-borderdark shrink-0">Psixologiya</button>
-          <button type="button" data-filter-tag="Qoida" class="note-filter-btn min-h-[36px] px-3 rounded-xl text-xs font-semibold border bg-obsidian text-slate-300 border-borderdark shrink-0">Qoida</button>
-          <button type="button" data-filter-tag="Xato" class="note-filter-btn min-h-[36px] px-3 rounded-xl text-xs font-semibold border bg-obsidian text-slate-300 border-borderdark shrink-0">Xato</button>
-        </div>
-      </div>
-
-      <!-- Eslatmalar Ro'yxati -->
-      <div id="notesListContainer" class="space-y-2.5"></div>
-    </section>
-
-  </main>
-
-  <!-- ========================================================= -->
-  <!-- TEZKOR QO'SHISH / TAHRIRLASH MODAL (BOTTOM SHEET)          -->
-  <!-- ========================================================= -->
-  <div id="tradeModalBackdrop" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div id="tradeModalSheet" class="sheet-animate w-full sm:max-w-lg bg-slatecard border-t sm:border border-borderdark rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-4 sm:p-5 space-y-4 shadow-2xl">
-      <!-- Modal Sarlavha -->
-      <div class="flex items-center justify-between border-b border-borderdark pb-3">
-        <div>
-          <h3 id="tradeModalTitle" class="text-base font-bold text-white">Tezkor Savdo Qo'shish</h3>
-          <p class="text-[11px] text-slate-400">Pips yoki narx kiritsangiz P&amp;L avtomatik hisoblanadi</p>
-        </div>
-        <button id="closeTradeModalBtn" type="button" class="min-w-[40px] min-h-[40px] rounded-xl bg-slateelevated hover:bg-slate-700 flex items-center justify-center text-slate-300">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <line x1="18" y1="6" x2="6" y2="18"/>
-            <line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
-      </div>
-
-      <form id="tradeForm" class="space-y-3.5">
-        <input id="tradeEditId" type="hidden" />
-
-        <!-- Tezkor Natija Preset Tugmalari (+Foyda / -Zarar) -->
-        <div class="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            id="presetQuickProfitBtn"
-            class="min-h-[42px] px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 transition"
-          >
-            <span>+ Foyda Preset (+20 pips)</span>
-          </button>
-          <button
-            type="button"
-            id="presetQuickLossBtn"
-            class="min-h-[42px] px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 text-xs font-bold flex items-center justify-center gap-1.5 transition"
-          >
-            <span>- Zarar Preset (-15 pips)</span>
-          </button>
-        </div>
-
-        <!-- Tezkor Juftlik Tugmalari -->
-        <div class="space-y-1.5">
-          <label class="block text-xs font-medium text-slate-400">Tezkor juftliklar</label>
-          <div id="quickSymbolPills" class="flex flex-wrap gap-1.5">
-            <button type="button" data-sym="EURUSD" class="sym-pill min-h-[36px] px-3 rounded-xl text-xs font-mono-num font-semibold bg-slateelevated hover:bg-slate-700 text-slate-200 border border-borderdark">EURUSD</button>
-            <button type="button" data-sym="XAUUSD" class="sym-pill min-h-[36px] px-3 rounded-xl text-xs font-mono-num font-semibold bg-slateelevated hover:bg-slate-700 text-slate-200 border border-borderdark">XAUUSD</button>
-            <button type="button" data-sym="GBPUSD" class="sym-pill min-h-[36px] px-3 rounded-xl text-xs font-mono-num font-semibold bg-slateelevated hover:bg-slate-700 text-slate-200 border border-borderdark">GBPUSD</button>
-            <button type="button" data-sym="BTCUSD" class="sym-pill min-h-[36px] px-3 rounded-xl text-xs font-mono-num font-semibold bg-slateelevated hover:bg-slate-700 text-slate-200 border border-borderdark">BTCUSD</button>
-            <button type="button" data-sym="USDJPY" class="sym-pill min-h-[36px] px-3 rounded-xl text-xs font-mono-num font-semibold bg-slateelevated hover:bg-slate-700 text-slate-200 border border-borderdark">USDJPY</button>
-          </div>
-        </div>
-
-        <!-- Juftlik + Yo'nalish (BUY / SELL) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="tradeSymbol" class="block text-xs font-medium text-slate-300 mb-1">Juftlik / Aktiv *</label>
-            <input
-              id="tradeSymbol"
-              type="text"
-              required
-              placeholder="EURUSD"
-              class="w-full min-h-[44px] px-3.5 rounded-xl bg-obsidian border border-borderdark focus:border-emerald-500 focus:outline-none text-sm font-mono-num font-bold uppercase text-white"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1">Yo'nalish</label>
-            <div class="grid grid-cols-2 gap-1.5">
-              <button type="button" data-dir="BUY" id="dirBuyBtn" class="trade-dir-btn min-h-[44px] rounded-xl text-xs font-bold border bg-emerald-500/20 text-emerald-300 border-emerald-500/50">
-                BUY / LONG
-              </button>
-              <button type="button" data-dir="SELL" id="dirSellBtn" class="trade-dir-btn min-h-[44px] rounded-xl text-xs font-bold border bg-obsidian text-slate-400 border-borderdark">
-                SELL / SHORT
-              </button>
-            </div>
-            <input id="tradeDirection" type="hidden" value="BUY" />
-          </div>
-        </div>
-
-        <!-- Lot hajmi, Entry, Exit -->
-        <div class="grid grid-cols-3 gap-2.5">
-          <div>
-            <label for="tradeLot" class="block text-xs font-medium text-slate-300 mb-1">Lot hajmi</label>
-            <input
-              id="tradeLot"
-              type="number"
-              step="0.01"
-              min="0.001"
-              value="0.10"
-              class="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-borderdark focus:border-emerald-500 focus:outline-none text-sm font-mono-num text-white"
-            />
-          </div>
-          <div>
-            <label for="tradeEntry" class="block text-xs font-medium text-slate-300 mb-1">Entry narx</label>
-            <input
-              id="tradeEntry"
-              type="number"
-              step="any"
-              placeholder="0.00"
-              class="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-borderdark focus:border-emerald-500 focus:outline-none text-sm font-mono-num text-white"
-            />
-          </div>
-          <div>
-            <label for="tradeExit" class="block text-xs font-medium text-slate-300 mb-1">Exit narx</label>
-            <input
-              id="tradeExit"
-              type="number"
-              step="any"
-              placeholder="0.00"
-              class="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-borderdark focus:border-emerald-500 focus:outline-none text-sm font-mono-num text-white"
-            />
-          </div>
-        </div>
-
-        <!-- Pips va Foyda/Zarar ($) -->
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="tradePips" class="block text-xs font-medium text-slate-300 mb-1">Pipslar (Pips)</label>
-            <input
-              id="tradePips"
-              type="number"
-              step="any"
-              placeholder="Masalan: +25 yoki -12"
-              class="w-full min-h-[44px] px-3.5 rounded-xl bg-obsidian border border-borderdark focus:border-emerald-500 focus:outline-none text-sm font-mono-num font-semibold text-white"
-            />
-          </div>
-          <div>
-            <label for="tradePnl" class="block text-xs font-medium text-slate-300 mb-1">Foyda / Zarar ($) *</label>
-            <input
-              id="tradePnl"
-              type="number"
-              step="any"
-              required
-              placeholder="Masalan: 25.00 yoki -15.00"
-              class="w-full min-h-[44px] px-3.5 rounded-xl bg-obsidian border border-borderdark focus:border-emerald-500 focus:outline-none text-sm font-mono-num font-bold text-white"
-            />
-          </div>
-        </div>
-
-        <!-- Setup / Teg va Sana -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="tradeTag" class="block text-xs font-medium text-slate-300 mb-1">Setup / Strategiya tegi</label>
-            <input
-              id="tradeTag"
-              type="text"
-              list="setupSuggestions"
-              placeholder="Breakout, Liquidity Sweep..."
-              class="w-full min-h-[44px] px-3.5 rounded-xl bg-obsidian border border-borderdark focus:border-emerald-500 focus:outline-none text-sm text-white"
-            />
-            <datalist id="setupSuggestions">
-              <option value="Breakout"></option>
-              <option value="Liquidity Sweep"></option>
-              <option value="Pullback / Retest"></option>
-              <option value="Trend Continuation"></option>
-              <option value="Scalp"></option>
-            </datalist>
-          </div>
-          <div>
-            <label for="tradeDate" class="block text-xs font-medium text-slate-300 mb-1">Sana va vaqt</label>
-            <input
-              id="tradeDate"
-              type="datetime-local"
-              class="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-borderdark focus:border-emerald-500 focus:outline-none text-xs font-mono-num text-white"
-            />
-          </div>
-        </div>
-
-        <!-- Izoh -->
-        <div>
-          <label for="tradeNotes" class="block text-xs font-medium text-slate-300 mb-1">Qisqa izoh</label>
-          <textarea
-            id="tradeNotes"
-            rows="2"
-            placeholder="Kirish sababi, hissiy holat yoki xulosa..."
-            class="w-full p-3 rounded-xl bg-obsidian border border-borderdark focus:border-emerald-500 focus:outline-none text-sm text-white placeholder-slate-500"
-          ></textarea>
-        </div>
-
-        <!-- Amallar tugmalari -->
-        <div class="flex items-center gap-2 pt-1">
-          <button
-            type="button"
-            id="deleteTradeModalBtn"
-            class="hidden min-h-[48px] px-4 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 font-bold text-xs transition"
-          >
-            O'chirish
-          </button>
-
-          <button
-            type="submit"
-            class="flex-1 min-h-[48px] px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-bold text-sm transition shadow-lg shadow-emerald-500/20"
-          >
-            Savdoni saqlash
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- PASTKI NAVIGATSIYA PANELI (THUMB-FRIENDLY MOBILE BAR)      -->
-  <!-- ========================================================= -->
-  <nav class="fixed bottom-0 inset-x-0 z-40 bg-slatecard/95 backdrop-blur-md border-t border-borderdark">
-    <div class="max-w-3xl mx-auto grid grid-cols-3 gap-1 px-2 py-1.5">
-      <button
-        type="button"
-        data-tab="journal"
-        class="nav-tab-btn min-h-[52px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-emerald-400 bg-emerald-500/10 transition"
-      >
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
-          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-        </svg>
-        <span class="text-[11px] font-bold">Jurnal</span>
-      </button>
-
-      <button
-        type="button"
-        data-tab="calculator"
-        class="nav-tab-btn min-h-[52px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-200 transition"
-      >
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
-          <rect x="4" y="2" width="16" height="20" rx="2"/>
-          <line x1="8" y1="6" x2="16" y2="6"/>
-          <line x1="8" y1="10" x2="10" y2="10"/>
-          <line x1="12" y1="10" x2="14" y2="10"/>
-          <line x1="16" y1="10" x2="16" y2="10"/>
-          <line x1="8" y1="14" x2="10" y2="14"/>
-          <line x1="12" y1="14" x2="14" y2="14"/>
-          <line x1="8" y1="18" x2="10" y2="18"/>
-          <line x1="12" y1="18" x2="16" y2="18"/>
-        </svg>
-        <span class="text-[11px] font-semibold">Pip Kalkulyator</span>
-      </button>
-
-      <button
-        type="button"
-        data-tab="notes"
-        class="nav-tab-btn min-h-[52px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-200 transition"
-      >
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
-          <path d="M12 20h9"/>
-          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
-        </svg>
-        <span class="text-[11px] font-semibold">Notes</span>
-      </button>
-    </div>
-  </nav>
-
-  <!-- ========================================================= -->
-  <!-- ASOSIY JAVASCRIPT LOGIKASI                                 -->
-  <!-- ========================================================= -->
-  <script>
-    (function () {
-      'use strict';
-
-      // =======================================================
-      // 1. KALITLAR VA BOSHlang'ICH MA'LUMOTLAR
-      // =======================================================
-      const STORAGE_KEYS = {
-        TRADES: 'treyding_jurnali_trades_v1',
-        NOTES: 'treyding_jurnali_notes_v1',
-        CHART_MODE: 'treyding_jurnali_chart_mode_v1'
-      };
-
-      const now = Date.now();
-      const hourMs = 3600 * 1000;
-      const dayMs = 24 * hourMs;
-
-      // Dastlabki namuna savdolar (foydalanuvchi darhol grafik va ro'yxatni ko'rishi uchun)
-      const DEFAULT_TRADES = [
-        {
-          id: 'tr_101',
-          symbol: 'XAUUSD',
-          direction: 'BUY',
-          lot: 0.10,
-          entry: 2642.50,
-          exit: 2651.00,
-          pips: 85,
-          pnl: 85.00,
-          tag: 'Liquidity Sweep',
-          notes: 'London ochilishida pastki likvidlik olindi, kuchli impuls.',
-          timestamp: now - 5 * dayMs
-        },
-        {
-          id: 'tr_102',
-          symbol: 'EURUSD',
-          direction: 'SELL',
-          lot: 0.25,
-          entry: 1.0845,
-          exit: 1.0861,
-          pips: -16,
-          pnl: -40.00,
-          tag: 'Breakout',
-          notes: 'Yolg‘on buzilish (fakeout), stop-loss qoidaga ko‘ra ishlandi.',
-          timestamp: now - 3 * dayMs
-        },
-        {
-          id: 'tr_103',
-          symbol: 'GBPUSD',
-          direction: 'BUY',
-          lot: 0.20,
-          entry: 1.2710,
-          exit: 1.2742,
-          pips: 32,
-          pnl: 64.00,
-          tag: 'Pullback / Retest',
-          notes: '15m strukturaga qaytishda kirdim, TP1 da yopildi.',
-          timestamp: now - 1 * dayMs
-        },
-        {
-          id: 'tr_104',
-          symbol: 'BTCUSD',
-          direction: 'BUY',
-          lot: 0.05,
-          entry: 94200,
-          exit: 94950,
-          pips: 750,
-          pnl: 37.50,
-          tag: 'Trend Continuation',
-          notes: 'Asosiy trend bo‘ylab xavfsiz hajmda savdo.',
-          timestamp: now - 2 * hourMs
-        }
-      ];
-
-      // Dastlabki 3 ta foydali o'zbekcha treyding eslatmasi
-      const DEFAULT_NOTES = [
-        {
-          id: 'nt_1',
-          title: 'Xavf-xatar qoidasi (Risk Management)',
-          tag: 'Qoida',
-          content: 'Har bir savdoda maksimal risk depozitning 1%–1.5% dan oshmasligi shart. Ketma-ket 2 ta zararli savdodan keyin o‘sha sessiyada savdoni to‘xtataman.',
-          updatedAt: now - 4 * dayMs
-        },
-        {
-          id: 'nt_2',
-          title: 'Hissiy nazorat va FOMO',
-          tag: 'Psixologiya',
-          content: 'Bozor tez harakat qilganda ortidan sakramaslik kerak. Agar setup shakllanmagan bo‘lsa, “savdo qilmaslik ham pozitsiya” ekanligini esda tutish muhim.',
-          updatedAt: now - 2 * dayMs
-        },
-        {
-          id: 'nt_3',
-          title: 'XAUUSD sessiya tahlili',
-          tag: 'Tahlil',
-          content: 'Osiyo sessiyasi diapazoni belgilab olinadi. London va Nyu-York kesishgan vaqtda eng aniq momentum va likvidlik harakatlari kuzatiladi.',
-          updatedAt: now - 6 * hourMs
-        }
-      ];
-
-      // Ilova holati (State)
-      const state = {
-        activeTab: 'journal',
-        trades: [],
-        notes: [],
-        chartMode: 'combined', // 'combined' | 'profit' | 'loss'
-        filters: {
-          search: '',
-          outcome: 'all', // 'all' | 'profit' | 'loss'
-          side: 'all',    // 'all' | 'BUY' | 'SELL'
-          tf: 'all'       // 'all' | 'today' | '7d' | '30d'
-        },
-        calc: {
-          pair: 'EUR/USD',
-          accountCurr: 'USD',
-          lot: 0.10,
-          entry: '',
-          pips: 25,
-          customPipSize: 0.01,
-          customPipValPerLot: 10
-        },
-        noteForm: {
-          tag: 'Tahlil',
-          filterTag: 'Barchasi',
-          search: ''
-        },
-        chartPoints: [], // Hit-test uchun nuqtalar
-        hoveredPointIndex: -1
-      };
-
-      // Hisob valyutasi kurslari (USD bazasida taxminiy konversiya)
-      const FX_RATES_TO_USD = {
-        USD: 1,
-        EUR: 1.08,
-        GBP: 1.27
-      };
-
-      // Juftlik konfiguratsiyalari
-      const PAIR_SPECS = {
-        'EUR/USD': { pipSize: 0.0001, quote: 'USD', base: 'EUR', defaultPipPerLotUSD: 10, symbolShort: 'EURUSD' },
-        'GBP/USD': { pipSize: 0.0001, quote: 'USD', base: 'GBP', defaultPipPerLotUSD: 10, symbolShort: 'GBPUSD' },
-        'AUD/USD': { pipSize: 0.0001, quote: 'USD', base: 'AUD', defaultPipPerLotUSD: 10, symbolShort: 'AUDUSD' },
-        'USD/JPY': { pipSize: 0.01,   quote: 'JPY', base: 'USD', defaultPipPerLotUSD: 6.6, symbolShort: 'USDJPY' },
-        'USD/CHF': { pipSize: 0.0001, quote: 'CHF', base: 'USD', defaultPipPerLotUSD: 11.2, symbolShort: 'USDCHF' },
-        'XAU/USD': { pipSize: 0.10,   quote: 'USD', base: 'XAU', defaultPipPerLotUSD: 10, symbolShort: 'XAUUSD' },
-        'BTC/USD': { pipSize: 1.0,    quote: 'USD', base: 'BTC', defaultPipPerLotUSD: 1.0, symbolShort: 'BTCUSD' },
-        'CUSTOM':  { pipSize: 0.01,   quote: 'USD', base: 'CUS', defaultPipPerLotUSD: 10, symbolShort: 'CUSTOM' }
-      };
-
-      // =======================================================
-      // 2. YORDAMCHI FUNKSIYALAR & LOCALSTORAGE
-      // =======================================================
-      function showToast(message, type = 'info') {
-        const container = document.getElementById('toastContainer');
-        if (!container) return;
-
-        const colorMap = {
-          success: 'bg-emerald-500/95 text-slate-950 border-emerald-300',
-          error: 'bg-rose-500/95 text-white border-rose-300',
-          info: 'bg-slateelevated/95 text-white border-slate-600'
-        };
-
-        const toast = document.createElement('div');
-        toast.className = `toast-anim px-4 py-2.5 rounded-xl border text-xs font-bold shadow-xl ${colorMap[type] || colorMap.info}`;
-        toast.textContent = message;
-        container.appendChild(toast);
-
-        setTimeout(() => {
-          toast.remove();
-        }, 2400);
-      }
-
-      function saveToStorage(key, value) {
-        try {
-          localStorage.setItem(key, JSON.stringify(value));
-        } catch (err) {
-          console.error('localStorage yozishda xato:', err);
-          showToast("Xotiraga saqlashda muammo yuz berdi", 'error');
-        }
-      }
-
-      function loadFromStorage(key, fallback) {
-        try {
-          const raw = localStorage.getItem(key);
-          if (!raw) return fallback;
-          const parsed = JSON.parse(raw);
-          return parsed ?? fallback;
-        } catch (err) {
-          console.error("localStorage o'qishda xato:", err);
-          return fallback;
-        }
-      }
-
-      function formatMoney(val, showPlus = false) {
-        const num = Number(val) || 0;
-        const absStr = Math.abs(num).toLocaleString('en-US', {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2
-        });
-        if (num > 0) return `${showPlus ? '+' : ''}$${absStr}`;
-        if (num < 0) return `-$${absStr}`;
-        return `$${absStr}`;
-      }
-
-      function formatDateTime(ts) {
-        const d = new Date(ts || Date.now());
-        const day = String(d.getDate()).padStart(2, '0');
-        const month = String(d.getMonth() + 1).padStart(2, '0');
-        const hours = String(d.getHours()).padStart(2, '0');
-        const mins = String(d.getMinutes()).padStart(2, '0');
-        return `${day}.${month}.${d.getFullYear()} ${hours}:${mins}`;
-      }
-
-      function toDatetimeLocalValue(ts) {
-        const d = new Date(ts || Date.now());
-        const offset = d.getTimezoneOffset() * 60000;
-        return new Date(d.getTime() - offset).toISOString().slice(0, 16);
-      }
-
-      function escapeHtml(str) {
-        return String(str || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
-      }
-
-      // =======================================================
-      // 3. NAVIGATSIYA (PASTKI TABLAR)
-      // =======================================================
-      function switchTab(tabName) {
-        state.activeTab = tabName;
-
-        const sections = {
-          journal: document.getElementById('section-journal'),
-          calculator: document.getElementById('section-calculator'),
-          notes: document.getElementById('section-notes')
-        };
-
-        Object.keys(sections).forEach((key) => {
-          if (sections[key]) {
-            sections[key].classList.toggle('hidden', key !== tabName);
-          }
-        });
-
-        document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
-          const isActive = btn.dataset.tab === tabName;
-          btn.classList.toggle('text-emerald-400', isActive);
-          btn.classList.toggle('bg-emerald-500/10', isActive);
-          btn.classList.toggle('text-slate-400', !isActive);
-          btn.classList.toggle('bg-transparent', !isActive);
-        });
-
-        if (tabName === 'journal') {
-          renderChart();
-        } else if (tabName === 'calculator') {
-          recalculatePip();
-        } else if (tabName === 'notes') {
-          renderNotes();
-        }
-
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-
-      // =======================================================
-      // 4. FILTRLASH, KPI VA SAVDOLAR RO'YXATI
-      // =======================================================
-      function getFilteredTrades() {
-        const search = state.filters.search.trim().toLowerCase();
-        const outcome = state.filters.outcome;
-        const side = state.filters.side;
-        const tf = state.filters.tf;
-
-        const nowDate = new Date();
-        const startOfToday = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate()).getTime();
-        const sevenDaysAgo = Date.now() - 7 * dayMs;
-        const thirtyDaysAgo = Date.now() - 30 * dayMs;
-
-        return state.trades
-          .filter((tr) => {
-            // Natija filtri
-            if (outcome === 'profit' && !(tr.pnl > 0)) return false;
-            if (outcome === 'loss' && !(tr.pnl < 0)) return false;
-
-            // Yo'nalish filtri
-            if (side !== 'all' && tr.direction !== side) return false;
-
-            // Vaqt filtri
-            const trTime = tr.timestamp || 0;
-            if (tf === 'today' && trTime < startOfToday) return false;
-            if (tf === '7d' && trTime < sevenDaysAgo) return false;
-            if (tf === '30d' && trTime < thirtyDaysAgo) return false;
-
-            // Qidiruv filtri
-            if (search) {
-              const haystack = `${tr.symbol || ''} ${tr.tag || ''} ${tr.notes || ''} ${tr.direction || ''}`.toLowerCase();
-              if (!haystack.includes(search)) return false;
-            }
-
-            return true;
-          })
-          .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-      }
-
-      function updateKPIs(tradesList) {
-        let totalProfit = 0;
-        let totalLossAbs = 0;
-        let wins = 0;
-
-        tradesList.forEach((tr) => {
-          const pnl = Number(tr.pnl) || 0;
-          if (pnl > 0) {
-            totalProfit += pnl;
-            wins += 1;
-          } else if (pnl < 0) {
-            totalLossAbs += Math.abs(pnl);
-          }
-        });
-
-        const netPnl = totalProfit - totalLossAbs;
-        const count = tradesList.length;
-        const winRate = count > 0 ? (wins / count) * 100 : 0;
-
-        const netEl = document.getElementById('kpiNetPnl');
-        netEl.textContent = formatMoney(netPnl, true);
-        netEl.className = `text-lg font-bold font-mono-num mt-1 ${
-          netPnl > 0 ? 'text-emerald-400' : netPnl < 0 ? 'text-rose-400' : 'text-slate-200'
-        }`;
-
-        document.getElementById('kpiWinRate').textContent = `${winRate.toFixed(1)}%`;
-        document.getElementById('kpiTotalProfit').textContent = `+${formatMoney(totalProfit)}`;
-        document.getElementById('kpiTotalLoss').textContent = `-${formatMoney(totalLossAbs)}`;
-        document.getElementById('kpiTradeCount').textContent = `${count} ta`;
-      }
-
-      function renderTradesList(tradesList) {
-        const container = document.getElementById('tradesListContainer');
-        const countLabel = document.getElementById('filteredCountLabel');
-        countLabel.textContent = `${tradesList.length} ta savdo`;
-
-        if (!tradesList.length) {
-          container.innerHTML = `
-            <div class="bg-slatecard border border-dashed border-borderdark rounded-2xl p-8 text-center space-y-2">
-              <p class="text-sm font-semibold text-slate-300">Mos keluvchi savdolar topilmadi</p>
-              <p class="text-xs text-slate-500">Filtrlarni o'zgartiring yoki "+ Tezkor qo'shish" tugmasi bilan yangi savdo kiriting.</p>
-            </div>
-          `;
-          return;
-        }
-
-        container.innerHTML = tradesList
-          .map((tr) => {
-            const isProfit = Number(tr.pnl) >= 0;
-            const isBuy = tr.direction === 'BUY';
-            const pnlColor = Number(tr.pnl) > 0 ? 'text-emerald-400' : Number(tr.pnl) < 0 ? 'text-rose-400' : 'text-slate-300';
-            const dirBadge = isBuy
-              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-              : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
-
-            const pipsVal = Number(tr.pips) || 0;
-            const pipsStr = `${pipsVal > 0 ? '+' : ''}${pipsVal} pips`;
-
-            return `
-              <article
-                data-trade-id="${escapeHtml(tr.id)}"
-                class="trade-card bg-slatecard hover:bg-slateelevated/80 border border-borderdark rounded-2xl p-3.5 transition cursor-pointer active:scale-[0.99]"
-              >
-                <div class="flex items-start justify-between gap-3">
-                  <div class="space-y-1 min-w-0">
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <span class="text-base font-extrabold font-mono-num text-white tracking-tight">${escapeHtml(tr.symbol)}</span>
-                      <span class="text-[11px] font-bold px-2 py-0.5 rounded-md border ${dirBadge}">
-                        ${isBuy ? 'BUY' : 'SELL'}
-                      </span>
-                      ${tr.lot ? `<span class="text-[11px] font-mono-num text-slate-400">${Number(tr.lot)} lot</span>` : ''}
-                      ${tr.tag ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700/70">${escapeHtml(tr.tag)}</span>` : ''}
+    </header>
+
+    <!-- ASOSIY KONTENT QISMI -->
+    <main class="flex-1 max-w-lg w-full mx-auto px-4 pt-4 pb-safe">
+
+        <!-- ========================================================= -->
+        <!-- 1-BO'LIM: JURNAL VA STATISTIKA                            -->
+        <!-- ========================================================= -->
+        <section id="tab-journal" class="tab-content space-y-4">
+            
+            <!-- Asosiy KPI Kartochkalar (2x2 Grid) -->
+            <div class="grid grid-cols-2 gap-2.5">
+                <!-- Umumiy Foyda/Zarar -->
+                <div class="bg-slate-900/90 border border-slate-800/80 rounded-2xl p-3.5 shadow-sm">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs text-slate-400 font-medium">Sof Natija</span>
+                        <span id="kpiNetBadge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400">+0%</span>
                     </div>
-                    <div class="flex items-center gap-2 text-[11px] text-slate-400 font-mono-num">
-                      <span>${formatDateTime(tr.timestamp)}</span>
-                      <span>•</span>
-                      <span class="${pipsVal > 0 ? 'text-emerald-400' : pipsVal < 0 ? 'text-rose-400' : 'text-slate-400'}">${pipsStr}</span>
-                    </div>
-                  </div>
-
-                  <div class="flex items-center gap-2 shrink-0">
-                    <span class="text-base font-extrabold font-mono-num ${pnlColor}">
-                      ${formatMoney(tr.pnl, true)}
-                    </span>
-                    <button
-                      type="button"
-                      data-delete-trade="${escapeHtml(tr.id)}"
-                      title="Savdoni o'chirish"
-                      class="delete-trade-btn min-w-[38px] min-h-[38px] rounded-xl bg-obsidian hover:bg-rose-500/20 border border-borderdark hover:border-rose-500/40 text-slate-400 hover:text-rose-300 flex items-center justify-center transition"
-                    >
-                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polyline points="3 6 5 6 21 6"/>
-                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                        <path d="M10 11v6"/>
-                        <path d="M14 11v6"/>
-                      </svg>
-                    </button>
-                  </div>
+                    <div id="kpiNetPnl" class="text-xl font-extrabold tracking-tight text-white">$0.00</div>
+                    <div id="kpiTotalPips" class="text-[11px] text-slate-400 mt-0.5">0.0 pips</div>
                 </div>
 
-                ${tr.notes ? `<p class="mt-2 text-xs text-slate-400 line-clamp-2 border-t border-borderdark/60 pt-2">${escapeHtml(tr.notes)}</p>` : ''}
-              </article>
-            `;
-          })
-          .join('');
-      }
-
-      function refreshJournalUI() {
-        const filtered = getFilteredTrades();
-        updateKPIs(filtered);
-        renderTradesList(filtered);
-        renderChart();
-      }
-
-      // =======================================================
-      // 5. INTERAKTIV GRAFIK (BIRGALIKDA / FOYDA / ZARAR)
-      // =======================================================
-      function setChartMode(mode) {
-        state.chartMode = mode;
-        state.hoveredPointIndex = -1;
-        document.getElementById('chartTooltip')?.classList.add('hidden');
-        saveToStorage(STORAGE_KEYS.CHART_MODE, mode);
-
-        const labels = {
-          combined: 'Birgalikda (Net)',
-          profit: 'Faqat Foyda',
-          loss: 'Faqat Zarar'
-        };
-
-        document.getElementById('chartModeBadge').textContent = labels[mode] || labels.combined;
-
-        document.querySelectorAll('.chart-mode-btn').forEach((btn) => {
-          const active = btn.dataset.chartMode === mode;
-          btn.className = `chart-mode-btn min-h-[38px] px-2 rounded-lg text-[11px] font-semibold transition ${
-            active
-              ? mode === 'loss'
-                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-              : 'text-slate-400 hover:text-white'
-          }`;
-        });
-
-        renderChart();
-      }
-
-      function renderChart() {
-        const canvas = document.getElementById('pnlCanvas');
-        if (!canvas) return;
-
-        const rect = canvas.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const width = Math.max(260, rect.width);
-        const height = 230;
-
-        canvas.width = Math.floor(width * dpr);
-        canvas.height = Math.floor(height * dpr);
-
-        const ctx = canvas.getContext('2d');
-        ctx.scale(dpr, dpr);
-        ctx.clearRect(0, 0, width, height);
-
-        // Grafik uchun xronologik tartib (eski -> yangi)
-        const chronological = [...getFilteredTrades()].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
-
-        if (!chronological.length) {
-          state.chartPoints = [];
-          document.getElementById('chartSummaryHint').textContent = "Ma'lumot yo'q";
-          ctx.fillStyle = '#64748b';
-          ctx.font = '12px Inter, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText("Grafik chizish uchun savdolar mavjud emas", width / 2, height / 2);
-          return;
-        }
-
-        // Nuqtalar qiymatlarini tayyorlash
-        let cumNet = 0;
-        let cumProfit = 0;
-        let cumLossAbs = 0;
-
-        const seriesData = chronological.map((tr, idx) => {
-          const pnl = Number(tr.pnl) || 0;
-          const profitPart = pnl > 0 ? pnl : 0;
-          const lossPartAbs = pnl < 0 ? Math.abs(pnl) : 0;
-
-          cumNet += pnl;
-          cumProfit += profitPart;
-          cumLossAbs += lossPartAbs;
-
-          let primaryVal = cumNet;
-          if (state.chartMode === 'profit') primaryVal = cumProfit;
-          if (state.chartMode === 'loss') primaryVal = -cumLossAbs;
-
-          return {
-            index: idx,
-            trade: tr,
-            pnl,
-            profitPart,
-            lossPartAbs,
-            cumNet,
-            cumProfit,
-            cumLossAbs,
-            primaryVal
-          };
-        });
-
-        // Y o'qi chegaralari
-        const allVals = seriesData.map((d) => d.primaryVal);
-        if (state.chartMode === 'combined') {
-          seriesData.forEach((d) => {
-            allVals.push(d.profitPart, -d.lossPartAbs);
-          });
-        }
-
-        let minY = Math.min(0, ...allVals);
-        let maxY = Math.max(0, ...allVals);
-        if (minY === maxY) {
-          minY -= 10;
-          maxY += 10;
-        }
-        const padY = (maxY - minY) * 0.14;
-        minY -= padY;
-        maxY += padY;
-
-        const margin = { top: 18, right: 14, bottom: 26, left: 48 };
-        const plotW = Math.max(40, width - margin.left - margin.right);
-        const plotH = Math.max(40, height - margin.top - margin.bottom);
-
-        const toX = (idx) => {
-          if (seriesData.length === 1) return margin.left + plotW / 2;
-          return margin.left + (idx / (seriesData.length - 1)) * plotW;
-        };
-
-        const toY = (val) => {
-          const ratio = (val - minY) / (maxY - minY);
-          return margin.top + plotH - ratio * plotH;
-        };
-
-        // Gorizontal grid chiziqlar va Y belgilari
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
-        ctx.lineWidth = 1;
-        ctx.font = '10px JetBrains Mono, monospace';
-        ctx.fillStyle = '#94a3b8';
-        ctx.textAlign = 'right';
-
-        const gridSteps = 4;
-        for (let i = 0; i <= gridSteps; i++) {
-          const yVal = minY + ((maxY - minY) * i) / gridSteps;
-          const yPx = toY(yVal);
-          ctx.beginPath();
-          ctx.moveTo(margin.left, yPx);
-          ctx.lineTo(margin.left + plotW, yPx);
-          ctx.stroke();
-
-          const label = `${yVal >= 0 ? '' : '-'}$${Math.abs(yVal).toFixed(0)}`;
-          ctx.fillText(label, margin.left - 6, yPx + 3.5);
-        }
-
-        // Nol chizig'i (0$)
-        const zeroYPx = toY(0);
-        if (zeroYPx >= margin.top && zeroYPx <= margin.top + plotH) {
-          ctx.save();
-          ctx.setLineDash([4, 4]);
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
-          ctx.beginPath();
-          ctx.moveTo(margin.left, zeroYPx);
-          ctx.lineTo(margin.left + plotW, zeroYPx);
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        // Rejimga qarab chizish
-        if (state.chartMode === 'combined') {
-          // Har bir savdo uchun foyda / zarar ustunchalari (yordamchi fon)
-          const barW = Math.max(5, Math.min(18, (plotW / Math.max(seriesData.length, 1)) * 0.45));
-          seriesData.forEach((d) => {
-            const cx = toX(d.index);
-            if (d.pnl !== 0) {
-              const yTop = toY(Math.max(0, d.pnl));
-              const yBot = toY(Math.min(0, d.pnl));
-              ctx.fillStyle = d.pnl > 0 ? 'rgba(16, 185, 129, 0.22)' : 'rgba(244, 63, 94, 0.22)';
-              ctx.fillRect(cx - barW / 2, yTop, barW, Math.max(2, yBot - yTop));
-            }
-          });
-
-          // Kumulyativ Net chizig'i
-          ctx.beginPath();
-          seriesData.forEach((d, i) => {
-            const px = toX(i);
-            const py = toY(d.cumNet);
-            if (i === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
-          });
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 2.5;
-          ctx.stroke();
-
-          document.getElementById('chartSummaryHint').textContent = `Net: ${formatMoney(cumNet, true)}`;
-        } else if (state.chartMode === 'profit') {
-          // Faqat foyda (kumulyativ foyda egri chizig'i + maydon)
-          ctx.beginPath();
-          seriesData.forEach((d, i) => {
-            const px = toX(i);
-            const py = toY(d.cumProfit);
-            if (i === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
-          });
-          ctx.strokeStyle = '#10b981';
-          ctx.lineWidth = 2.6;
-          ctx.stroke();
-
-          // Gradient maydon
-          ctx.lineTo(toX(seriesData.length - 1), toY(0));
-          ctx.lineTo(toX(0), toY(0));
-          ctx.closePath();
-          const grad = ctx.createLinearGradient(0, margin.top, 0, margin.top + plotH);
-          grad.addColorStop(0, 'rgba(16, 185, 129, 0.28)');
-          grad.addColorStop(1, 'rgba(16, 185, 129, 0.01)');
-          ctx.fillStyle = grad;
-          ctx.fill();
-
-          document.getElementById('chartSummaryHint').textContent = `Foyda: +${formatMoney(cumProfit)}`;
-        } else if (state.chartMode === 'loss') {
-          // Faqat zarar (kumulyativ zarar egri chizig'i + maydon)
-          ctx.beginPath();
-          seriesData.forEach((d, i) => {
-            const px = toX(i);
-            const py = toY(-d.cumLossAbs);
-            if (i === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
-          });
-          ctx.strokeStyle = '#f43f5e';
-          ctx.lineWidth = 2.6;
-          ctx.stroke();
-
-          ctx.lineTo(toX(seriesData.length - 1), toY(0));
-          ctx.lineTo(toX(0), toY(0));
-          ctx.closePath();
-          const grad = ctx.createLinearGradient(0, margin.top, 0, margin.top + plotH);
-          grad.addColorStop(0, 'rgba(244, 63, 94, 0.02)');
-          grad.addColorStop(1, 'rgba(244, 63, 94, 0.28)');
-          ctx.fillStyle = grad;
-          ctx.fill();
-
-          document.getElementById('chartSummaryHint').textContent = `Zarar: -${formatMoney(cumLossAbs)}`;
-        }
-
-        // Nuqtalarni chizish va hit-test koordinatalarini saqlash
-        state.chartPoints = seriesData.map((d, i) => {
-          const px = toX(i);
-          const py = toY(d.primaryVal);
-
-          const isHovered = state.hoveredPointIndex === i;
-          const dotColor =
-            state.chartMode === 'loss'
-              ? '#f43f5e'
-              : state.chartMode === 'profit'
-              ? '#10b981'
-              : d.pnl >= 0
-              ? '#10b981'
-              : '#f43f5e';
-
-          ctx.beginPath();
-          ctx.arc(px, py, isHovered ? 6 : 4, 0, Math.PI * 2);
-          ctx.fillStyle = dotColor;
-          ctx.fill();
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = '#070b12';
-          ctx.stroke();
-
-          return {
-            x: px,
-            y: py,
-            data: d
-          };
-        });
-
-        // X o'qi boshlang'ich va oxirgi sana yorliqlari
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '10px Inter, sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText(formatDateTime(seriesData[0].trade.timestamp).split(' ')[0], margin.left, height - 7);
-        ctx.textAlign = 'right';
-        ctx.fillText(formatDateTime(seriesData[seriesData.length - 1].trade.timestamp).split(' ')[0], margin.left + plotW, height - 7);
-      }
-
-      function handleChartPointer(clientX) {
-        const canvas = document.getElementById('pnlCanvas');
-        const tooltip = document.getElementById('chartTooltip');
-        if (!canvas || !tooltip || !state.chartPoints.length) return;
-
-        const rect = canvas.getBoundingClientRect();
-        const xRel = clientX - rect.left;
-
-        let closestIdx = 0;
-        let minDist = Infinity;
-        state.chartPoints.forEach((pt, idx) => {
-          const dist = Math.abs(pt.x - xRel);
-          if (dist < minDist) {
-            minDist = dist;
-            closestIdx = idx;
-          }
-        });
-
-        state.hoveredPointIndex = closestIdx;
-        renderChart();
-
-        const pt = state.chartPoints[closestIdx];
-        const d = pt.data;
-        const pnlClass = d.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400';
-
-        tooltip.innerHTML = `
-          <div class="font-bold text-white flex items-center justify-between gap-2">
-            <span>${escapeHtml(d.trade.symbol)} (${escapeHtml(d.trade.direction)})</span>
-            <span class="font-mono-num ${pnlClass}">${formatMoney(d.pnl, true)}</span>
-          </div>
-          <div class="text-[11px] text-slate-300 font-mono-num mt-0.5">
-            Net: ${formatMoney(d.cumNet, true)} • Foyda: +${formatMoney(d.cumProfit)}
-          </div>
-          <div class="text-[10px] text-slate-400 mt-0.5">${formatDateTime(d.trade.timestamp)}</div>
-        `;
-        tooltip.classList.remove('hidden');
-      }
-
-      // =======================================================
-      // 6. TEZKOR QO'SHISH / TAHRIRLASH MODAL VA AVTO-HISOB
-      // =======================================================
-      function setModalDirection(dir) {
-        document.getElementById('tradeDirection').value = dir;
-        const buyBtn = document.getElementById('dirBuyBtn');
-        const sellBtn = document.getElementById('dirSellBtn');
-
-        if (dir === 'BUY') {
-          buyBtn.className = 'trade-dir-btn min-h-[44px] rounded-xl text-xs font-bold border bg-emerald-500/20 text-emerald-300 border-emerald-500/50';
-          sellBtn.className = 'trade-dir-btn min-h-[44px] rounded-xl text-xs font-bold border bg-obsidian text-slate-400 border-borderdark';
-        } else {
-          sellBtn.className = 'trade-dir-btn min-h-[44px] rounded-xl text-xs font-bold border bg-rose-500/20 text-rose-300 border-rose-500/50';
-          buyBtn.className = 'trade-dir-btn min-h-[44px] rounded-xl text-xs font-bold border bg-obsidian text-slate-400 border-borderdark';
-        }
-      }
-
-      function estimatePipValuePerLot(symbol) {
-        const sym = (symbol || '').toUpperCase();
-        if (sym.includes('XAU') || sym.includes('GOLD')) return 10;
-        if (sym.includes('BTC')) return 1;
-        if (sym.includes('JPY')) return 6.6;
-        return 10;
-      }
-
-      function estimatePipSize(symbol) {
-        const sym = (symbol || '').toUpperCase();
-        if (sym.includes('XAU') || sym.includes('GOLD')) return 0.1;
-        if (sym.includes('BTC')) return 1.0;
-        if (sym.includes('JPY')) return 0.01;
-        return 0.0001;
-      }
-
-      // Entry / Exit o'zgarganda pips va P&L ni avtomatik hisoblash
-      function autoCalcFromPrices() {
-        const sym = document.getElementById('tradeSymbol').value.trim().toUpperCase();
-        const dir = document.getElementById('tradeDirection').value;
-        const lot = parseFloat(document.getElementById('tradeLot').value) || 0;
-        const entry = parseFloat(document.getElementById('tradeEntry').value);
-        const exit = parseFloat(document.getElementById('tradeExit').value);
-
-        if (!isNaN(entry) && !isNaN(exit) && entry > 0 && exit > 0) {
-          const pipSize = estimatePipSize(sym);
-          const diff = dir === 'BUY' ? exit - entry : entry - exit;
-          const pips = Math.round((diff / pipSize) * 10) / 10;
-          document.getElementById('tradePips').value = pips;
-
-          const perLotPip = estimatePipValuePerLot(sym);
-          const pnl = Math.round(pips * lot * perLotPip * 100) / 100;
-          document.getElementById('tradePnl').value = pnl;
-        }
-      }
-
-      // Pips o'zgarganda P&L ni avtomatik hisoblash
-      function autoCalcFromPips() {
-        const sym = document.getElementById('tradeSymbol').value.trim().toUpperCase();
-        const lot = parseFloat(document.getElementById('tradeLot').value) || 0;
-        const pips = parseFloat(document.getElementById('tradePips').value);
-
-        if (!isNaN(pips) && lot > 0) {
-          const perLotPip = estimatePipValuePerLot(sym);
-          const pnl = Math.round(pips * lot * perLotPip * 100) / 100;
-          document.getElementById('tradePnl').value = pnl;
-        }
-      }
-
-      function openTradeModal(tradeToEdit = null, prefill = null) {
-        const backdrop = document.getElementById('tradeModalBackdrop');
-        const titleEl = document.getElementById('tradeModalTitle');
-        const deleteBtn = document.getElementById('deleteTradeModalBtn');
-
-        document.getElementById('tradeForm').reset();
-        document.getElementById('tradeEditId').value = '';
-
-        if (tradeToEdit) {
-          titleEl.textContent = 'Savdoni Tahrirlash';
-          deleteBtn.classList.remove('hidden');
-          document.getElementById('tradeEditId').value = tradeToEdit.id;
-          document.getElementById('tradeSymbol').value = tradeToEdit.symbol || '';
-          setModalDirection(tradeToEdit.direction || 'BUY');
-          document.getElementById('tradeLot').value = tradeToEdit.lot ?? 0.10;
-          document.getElementById('tradeEntry').value = tradeToEdit.entry ?? '';
-          document.getElementById('tradeExit').value = tradeToEdit.exit ?? '';
-          document.getElementById('tradePips').value = tradeToEdit.pips ?? '';
-          document.getElementById('tradePnl').value = tradeToEdit.pnl ?? 0;
-          document.getElementById('tradeTag').value = tradeToEdit.tag || '';
-          document.getElementById('tradeDate').value = toDatetimeLocalValue(tradeToEdit.timestamp);
-          document.getElementById('tradeNotes').value = tradeToEdit.notes || '';
-        } else {
-          titleEl.textContent = "Tezkor Savdo Qo'shish";
-          deleteBtn.classList.add('hidden');
-          setModalDirection(prefill?.direction || 'BUY');
-          document.getElementById('tradeSymbol').value = prefill?.symbol || 'EURUSD';
-          document.getElementById('tradeLot').value = prefill?.lot ?? 0.10;
-          document.getElementById('tradeEntry').value = prefill?.entry ?? '';
-          document.getElementById('tradePips').value = prefill?.pips ?? '';
-          document.getElementById('tradePnl').value = prefill?.pnl ?? '';
-          document.getElementById('tradeTag').value = prefill?.tag || '';
-          document.getElementById('tradeDate').value = toDatetimeLocalValue(Date.now());
-          document.getElementById('tradeNotes').value = prefill?.notes || '';
-        }
-
-        backdrop.classList.remove('hidden');
-      }
-
-      function closeTradeModal() {
-        document.getElementById('tradeModalBackdrop').classList.add('hidden');
-      }
-
-      function handleTradeSubmit(e) {
-        e.preventDefault();
-        const editId = document.getElementById('tradeEditId').value.trim();
-        const symbol = document.getElementById('tradeSymbol').value.trim().toUpperCase();
-        const direction = document.getElementById('tradeDirection').value;
-        const lot = parseFloat(document.getElementById('tradeLot').value) || 0;
-        const entryRaw = document.getElementById('tradeEntry').value;
-        const exitRaw = document.getElementById('tradeExit').value;
-        const pipsRaw = document.getElementById('tradePips').value;
-        const pnlRaw = parseFloat(document.getElementById('tradePnl').value);
-        const tag = document.getElementById('tradeTag').value.trim();
-        const dateRaw = document.getElementById('tradeDate').value;
-        const notes = document.getElementById('tradeNotes').value.trim();
-
-        if (!symbol) {
-          showToast("Juftlik nomini kiriting", 'error');
-          return;
-        }
-        if (isNaN(pnlRaw)) {
-          showToast("Foyda yoki zarar ($) qiymatini kiriting", 'error');
-          return;
-        }
-
-        const ts = dateRaw ? new Date(dateRaw).getTime() : Date.now();
-        const entry = entryRaw !== '' ? parseFloat(entryRaw) : null;
-        const exit = exitRaw !== '' ? parseFloat(exitRaw) : null;
-
-        let pips = pipsRaw !== '' ? parseFloat(pipsRaw) : 0;
-        if (pipsRaw === '' && lot > 0) {
-          const perLotPip = estimatePipValuePerLot(symbol);
-          pips = Math.round((pnlRaw / (lot * perLotPip)) * 10) / 10;
-        }
-
-        const tradeObj = {
-          id: editId || `tr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          symbol,
-          direction,
-          lot,
-          entry,
-          exit,
-          pips,
-          pnl: Math.round(pnlRaw * 100) / 100,
-          tag,
-          notes,
-          timestamp: isNaN(ts) ? Date.now() : ts
-        };
-
-        if (editId) {
-          state.trades = state.trades.map((item) => (item.id === editId ? tradeObj : item));
-          showToast("Savdo yangilandi", 'success');
-        } else {
-          state.trades.unshift(tradeObj);
-          showToast("Yangi savdo qo'shildi", 'success');
-        }
-
-        saveToStorage(STORAGE_KEYS.TRADES, state.trades);
-        closeTradeModal();
-        refreshJournalUI();
-      }
-
-      function deleteTradeById(id) {
-        state.trades = state.trades.filter((item) => item.id !== id);
-        saveToStorage(STORAGE_KEYS.TRADES, state.trades);
-        showToast("Savdo o'chirildi", 'info');
-        refreshJournalUI();
-      }
-
-      // =======================================================
-      // 7. PIP KALKULYATOR
-      // =======================================================
-      function recalculatePip() {
-        const pairKey = document.getElementById('calcPairSelect').value;
-        const lot = Math.max(0, parseFloat(document.getElementById('calcLotInput').value) || 0);
-        const entry = parseFloat(document.getElementById('calcEntryPrice').value);
-        const pips = parseFloat(document.getElementById('calcPipsInput').value) || 0;
-        const curr = state.calc.accountCurr || 'USD';
-
-        const customWrap = document.getElementById('calcCustomPipWrap');
-        customWrap.classList.toggle('hidden', pairKey !== 'CUSTOM');
-
-        let pipSize = 0.0001;
-        let perLotInUSD = 10;
-
-        if (pairKey === 'CUSTOM') {
-          pipSize = Math.max(0.000001, parseFloat(document.getElementById('calcCustomPipSize').value) || 0.01);
-          perLotInUSD = Math.max(0, parseFloat(document.getElementById('calcCustomPipValPerLot').value) || 0);
-        } else {
-          const spec = PAIR_SPECS[pairKey] || PAIR_SPECS['EUR/USD'];
-          pipSize = spec.pipSize;
-          perLotInUSD = spec.defaultPipPerLotUSD;
-
-          // Agar kirish narxi berilgan bo'lsa, USD/JPY yoki USD/CHF kabi juftliklarda aniqroq hisoblash
-          if (!isNaN(entry) && entry > 0) {
-            if (pairKey === 'USD/JPY') {
-              // 100,000 birlik * 0.01 pip / USDJPY kursi
-              perLotInUSD = (100000 * pipSize) / entry;
-            } else if (pairKey === 'USD/CHF') {
-              perLotInUSD = (100000 * pipSize) / entry;
-            }
-          }
-        }
-
-        const fxRate = FX_RATES_TO_USD[curr] || 1;
-        const perPipInAccountCurr = (perLotInUSD * lot) / fxRate;
-        const totalInAccountCurr = perPipInAccountCurr * pips;
-
-        const currSymbol = curr === 'EUR' ? '€' : curr === 'GBP' ? '£' : '$';
-
-        document.getElementById('calcPipSizeBadge').textContent = `Pip: ${pipSize}`;
-        document.getElementById('calcOutPipSize').textContent = `${pipSize}`;
-        document.getElementById('calcOutPerPip').textContent = `${currSymbol}${perPipInAccountCurr.toFixed(2)}`;
-
-        const totalEl = document.getElementById('calcOutTotal');
-        const absTotal = Math.abs(totalInAccountCurr).toFixed(2);
-        if (totalInAccountCurr > 0) {
-          totalEl.textContent = `+${currSymbol}${absTotal}`;
-          totalEl.className = 'text-lg font-bold font-mono-num text-emerald-400 mt-1 block';
-        } else if (totalInAccountCurr < 0) {
-          totalEl.textContent = `-${currSymbol}${absTotal}`;
-          totalEl.className = 'text-lg font-bold font-mono-num text-rose-400 mt-1 block';
-        } else {
-          totalEl.textContent = `${currSymbol}0.00`;
-          totalEl.className = 'text-lg font-bold font-mono-num text-slate-200 mt-1 block';
-        }
-
-        return {
-          pairKey,
-          lot,
-          entry: !isNaN(entry) && entry > 0 ? entry : '',
-          pips,
-          totalInAccountCurr: Math.round(totalInAccountCurr * 100) / 100
-        };
-      }
-
-      // =======================================================
-      // 8. NOTES (ESLATMALAR BO'LIMI)
-      // =======================================================
-      function setNoteFormTag(tag) {
-        state.noteForm.tag = tag;
-        document.querySelectorAll('.note-tag-btn').forEach((btn) => {
-          const active = btn.dataset.noteTag === tag;
-          btn.className = `note-tag-btn min-h-[36px] px-3 rounded-xl text-xs font-semibold border ${
-            active
-              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
-              : 'bg-obsidian text-slate-300 border-borderdark'
-          }`;
-        });
-      }
-
-      function resetNoteForm() {
-        document.getElementById('noteEditId').value = '';
-        document.getElementById('noteTitleInput').value = '';
-        document.getElementById('noteContentInput').value = '';
-        document.getElementById('noteFormTitle').textContent = 'Yangi Eslatma';
-        document.getElementById('cancelNoteEditBtn').classList.add('hidden');
-        setNoteFormTag('Tahlil');
-      }
-
-      function saveNote() {
-        const editId = document.getElementById('noteEditId').value.trim();
-        const title = document.getElementById('noteTitleInput').value.trim();
-        const content = document.getElementById('noteContentInput').value.trim();
-        const tag = state.noteForm.tag || 'Tahlil';
-
-        if (!title && !content) {
-          showToast("Eslatma sarlavhasi yoki matnini kiriting", 'error');
-          return;
-        }
-
-        const noteObj = {
-          id: editId || `nt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          title: title || `${tag} eslatmasi`,
-          tag,
-          content,
-          updatedAt: Date.now()
-        };
-
-        if (editId) {
-          state.notes = state.notes.map((n) => (n.id === editId ? noteObj : n));
-          showToast("Eslatma yangilandi", 'success');
-        } else {
-          state.notes.unshift(noteObj);
-          showToast("Eslatma saqlandi", 'success');
-        }
-
-        saveToStorage(STORAGE_KEYS.NOTES, state.notes);
-        resetNoteForm();
-        renderNotes();
-      }
-
-      function startEditNote(noteId) {
-        const note = state.notes.find((n) => n.id === noteId);
-        if (!note) return;
-
-        document.getElementById('noteEditId').value = note.id;
-        document.getElementById('noteTitleInput').value = note.title || '';
-        document.getElementById('noteContentInput').value = note.content || '';
-        document.getElementById('noteFormTitle').textContent = 'Eslatmani Tahrirlash';
-        document.getElementById('cancelNoteEditBtn').classList.remove('hidden');
-        setNoteFormTag(note.tag || 'Tahlil');
-
-        document.getElementById('section-notes').scrollIntoView({ behavior: 'smooth' });
-      }
-
-      function deleteNote(noteId) {
-        state.notes = state.notes.filter((n) => n.id !== noteId);
-        saveToStorage(STORAGE_KEYS.NOTES, state.notes);
-        showToast("Eslatma o'chirildi", 'info');
-        renderNotes();
-      }
-
-      function renderNotes() {
-        const container = document.getElementById('notesListContainer');
-        if (!container) return;
-
-        const q = state.noteForm.search.trim().toLowerCase();
-        const filterTag = state.noteForm.filterTag;
-
-        const filtered = state.notes
-          .filter((n) => {
-            if (filterTag !== 'Barchasi' && n.tag !== filterTag) return false;
-            if (q) {
-              const text = `${n.title || ''} ${n.content || ''} ${n.tag || ''}`.toLowerCase();
-              if (!text.includes(q)) return false;
-            }
-            return true;
-          })
-          .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-
-        if (!filtered.length) {
-          container.innerHTML = `
-            <div class="bg-slatecard border border-dashed border-borderdark rounded-2xl p-7 text-center">
-              <p class="text-sm font-semibold text-slate-300">Eslatmalar topilmadi</p>
-              <p class="text-xs text-slate-500 mt-1">Yangi eslatma qo'shing yoki filtrni o'zgartiring.</p>
-            </div>
-          `;
-          return;
-        }
-
-        const tagBadgeMap = {
-          Tahlil: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-          Psixologiya: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
-          Qoida: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-          Xato: 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-        };
-
-        container.innerHTML = filtered
-          .map((n) => {
-            const badgeCls = tagBadgeMap[n.tag] || 'bg-slate-800 text-slate-300 border-slate-700';
-            return `
-              <article class="bg-slatecard border border-borderdark rounded-2xl p-4 space-y-2">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="space-y-1 min-w-0">
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${badgeCls}">${escapeHtml(n.tag || 'Tahlil')}</span>
-                      <span class="text-[11px] text-slate-400 font-mono-num">${formatDateTime(n.updatedAt)}</span>
+                <!-- Win Rate -->
+                <div class="bg-slate-900/90 border border-slate-800/80 rounded-2xl p-3.5 shadow-sm">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs text-slate-400 font-medium">Win Rate</span>
+                        <span id="kpiTradesCount" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400">0 savdo</span>
                     </div>
-                    <h3 class="text-sm font-bold text-white break-words">${escapeHtml(n.title)}</h3>
-                  </div>
-
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      data-edit-note="${escapeHtml(n.id)}"
-                      class="edit-note-btn min-h-[36px] px-2.5 rounded-xl bg-obsidian hover:bg-slateelevated border border-borderdark text-xs font-semibold text-slate-300"
-                    >
-                      Tahrir
-                    </button>
-                    <button
-                      type="button"
-                      data-del-note="${escapeHtml(n.id)}"
-                      class="del-note-btn min-h-[36px] px-2.5 rounded-xl bg-obsidian hover:bg-rose-500/20 border border-borderdark hover:border-rose-500/40 text-xs font-semibold text-rose-300"
-                    >
-                      O'chir
-                    </button>
-                  </div>
+                    <div id="kpiWinRate" class="text-xl font-extrabold tracking-tight text-white">0%</div>
+                    <div id="kpiWinLossSplit" class="text-[11px] text-slate-400 mt-0.5">0 foyda / 0 zarar</div>
                 </div>
-                <p class="text-xs sm:text-sm text-slate-300 whitespace-pre-line leading-relaxed">${escapeHtml(n.content)}</p>
-              </article>
-            `;
-          })
-          .join('');
-      }
 
-      // =======================================================
-      // 9. JSON EKSPORT / IMPORT (ZAXIRA NUSXA)
-      // =======================================================
-      function exportBackupJson() {
-        try {
-          const payload = {
-            app: 'Treyding Jurnali Mobil',
-            version: 1,
-            exportedAt: new Date().toISOString(),
-            trades: state.trades,
-            notes: state.notes
-          };
-          const jsonStr = JSON.stringify(payload, null, 2);
-          const blob = new Blob([jsonStr], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
+                <!-- Jami Foyda -->
+                <div class="bg-slate-900/90 border border-slate-800/80 rounded-2xl p-3 shadow-sm flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] text-slate-400 block">Jami Foyda</span>
+                        <span id="kpiGrossProfit" class="text-sm font-bold text-emerald-400">+$0.00</span>
+                    </div>
+                    <div class="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+                    </div>
+                </div>
 
-          const a = document.createElement('a');
-          const stamp = new Date().toISOString().slice(0, 10);
-          a.href = url;
-          a.download = `treyding-jurnali-${stamp}.json`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
+                <!-- Jami Zarar -->
+                <div class="bg-slate-900/90 border border-slate-800/80 rounded-2xl p-3 shadow-sm flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] text-slate-400 block">Jami Zarar</span>
+                        <span id="kpiGrossLoss" class="text-sm font-bold text-rose-400">-$0.00</span>
+                    </div>
+                    <div class="w-8 h-8 rounded-xl bg-rose-500/10 flex items-center justify-center text-rose-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+                    </div>
+                </div>
+            </div>
 
-          showToast("JSON zaxira fayl yuklab olindi", 'success');
-        } catch (err) {
-          console.error('JSON eksport xatosi:', err);
-          showToast("JSON eksport qilishda xato", 'error');
+            <!-- GRAFIK BO'LIMI (Foyda va zararni alohida yoki birgalikda ko'rsatish) -->
+            <div class="bg-slate-900/90 border border-slate-800/80 rounded-2xl p-3.5 shadow-sm">
+                <div class="flex flex-col gap-2.5 mb-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-white flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                            Dinamika Grafiki
+                        </h2>
+                        <span id="chartModeLabel" class="text-[11px] text-slate-400">Birgalikda (Sof balans)</span>
+                    </div>
+                    
+                    <!-- Grafik ko'rinishini almashtirish tugmalari -->
+                    <div class="grid grid-cols-4 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800/80">
+                        <button onclick="setChartMode('combined')" id="btn-chart-combined" class="chart-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold transition bg-indigo-600 text-white shadow">
+                            Birgalikda
+                        </button>
+                        <button onclick="setChartMode('separate')" id="btn-chart-separate" class="chart-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-white">
+                            Alohida
+                        </button>
+                        <button onclick="setChartMode('profit')" id="btn-chart-profit" class="chart-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-emerald-400">
+                            Foyda
+                        </button>
+                        <button onclick="setChartMode('loss')" id="btn-chart-loss" class="chart-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-rose-400">
+                            Zarar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Canvas konteyneri -->
+                <div class="relative w-full h-48">
+                    <canvas id="pnlChart"></canvas>
+                    <div id="chartEmptyState" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-500 text-xs">
+                        <p>Grafik uchun savdo ma'lumotlari yo'q</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FILTRLAR VA TEZKOR QO'SHISH PANELI -->
+            <div class="bg-slate-900/90 border border-slate-800/80 rounded-2xl p-3.5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
+                        </svg>
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Filtrlar</span>
+                    </div>
+                    <button onclick="resetFilters()" id="resetFilterBtn" class="hidden text-[11px] text-indigo-400 hover:text-indigo-300 font-medium">
+                        Tozalash
+                    </button>
+                </div>
+
+                <!-- Natija bo'yicha tezkor chiplar -->
+                <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    <button onclick="setFilterResult('all')" data-filter-res="all" class="filter-res-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition">
+                        Barchasi
+                    </button>
+                    <button onclick="setFilterResult('profit')" data-filter-res="profit" class="filter-res-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                        Faqat Foyda (+)
+                    </button>
+                    <button onclick="setFilterResult('loss')" data-filter-res="loss" class="filter-res-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                        Faqat Zarar (-)
+                    </button>
+                </div>
+
+                <!-- Qo'shimcha filtrlar: Juftlik, Yo'nalish, Vaqt -->
+                <div class="grid grid-cols-3 gap-2">
+                    <select id="filterPair" onchange="applyFilters()" class="bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+                        <option value="all">Juftlik: Barchasi</option>
+                    </select>
+                    <select id="filterDirection" onchange="applyFilters()" class="bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+                        <option value="all">Tur: Barchasi</option>
+                        <option value="BUY">BUY (Sotib olish)</option>
+                        <option value="SELL">SELL (Sotish)</option>
+                    </select>
+                    <select id="filterPeriod" onchange="applyFilters()" class="bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+                        <option value="all">Vaqt: Barchasi</option>
+                        <option value="today">Bugun</option>
+                        <option value="week">Shu hafta</option>
+                        <option value="month">Shu oy</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- SAVDOLAR RO'YXATI SARLAVHASI VA TEZKOR QO'SHISH -->
+            <div class="flex items-center justify-between pt-1">
+                <h3 class="text-sm font-bold text-slate-200">Savdolar tarixi <span id="filteredCountBadge" class="text-xs font-normal text-slate-400">(0)</span></h3>
+                <button onclick="openTradeModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 text-xs font-bold active:scale-95 transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                    Tezkor qo'shish
+                </button>
+            </div>
+
+            <!-- Savdolar ro'yxati -->
+            <div id="tradesList" class="space-y-2.5">
+                <!-- JS orqali to'ldiriladi -->
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 2-BO'LIM: PIPS KALKULYATORI                               -->
+        <!-- ========================================================= -->
+        <section id="tab-calculator" class="tab-content hidden space-y-4">
+            <div class="bg-slate-900/90 border border-slate-800/80 rounded-2xl p-4 space-y-4 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-base font-bold text-white">Pips Kalkulyatori</h2>
+                        <p class="text-xs text-slate-400">Istalgan lot hajmi bo'yicha aniq hisob-kitob</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- 1. Instrument / Valyuta juftligi turi -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Instrument / Juftlik turi</label>
+                    <select id="calcInstrument" onchange="onInstrumentChange()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-3 text-sm font-medium text-white focus:outline-none focus:border-indigo-500">
+                        <option value="standard" data-pipval="10" data-pair="EUR/USD">Standart Forex (EUR/USD, GBP/USD) — $10 / lot</option>
+                        <option value="gold" data-pipval="10" data-pair="XAU/USD">Oltin (XAU/USD, 1 pip = 0.10) — $10 / lot</option>
+                        <option value="jpy" data-pipval="6.7" data-pair="USD/JPY">Yapon iyenasi (USD/JPY, GBP/JPY) — ~$6.70 / lot</option>
+                        <option value="indices" data-pipval="1" data-pair="US100">Indekslar (US100, US30, 1 punkt) — $1 / lot</option>
+                        <option value="crypto" data-pipval="1" data-pair="BTC/USD">Kripto (BTC/USD, ETH/USD, $1 harakat) — $1 / lot</option>
+                        <option value="custom" data-pipval="10" data-pair="CUSTOM">Maxsus (1.0 lot uchun pip qiymatini o'zim kiritaman)</option>
+                    </select>
+                </div>
+
+                <!-- Maxsus 1 lot pip qiymati (faqat custom tanlanganda yoki ko'rish uchun) -->
+                <div id="customPipValBox" class="hidden bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                    <label class="block text-xs font-medium text-slate-400 mb-1">1.00 standart lot uchun 1 pip qiymati ($)</label>
+                    <input type="number" id="calcPipPerLot" step="0.01" value="10" oninput="calculatePips()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <!-- 2. Istalgan Lot Hajmi kiritish -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="calcLotSize" class="text-xs font-semibold text-slate-300">Lot hajmi (istalgan qiymat)</label>
+                        <span class="text-[11px] text-indigo-400 font-medium" id="lotTypeLabel">Mini / Standart lot</span>
+                    </div>
+                    
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="adjustCalcLot(-0.01)" class="w-11 h-12 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-lg active:scale-95 transition">-</button>
+                        <input type="number" id="calcLotSize" step="0.001" min="0.001" value="0.10" oninput="calculatePips()" placeholder="Masalan: 0.03 yoki 1.25" class="flex-1 h-12 bg-slate-950 border border-slate-700 rounded-xl px-3 text-center text-lg font-extrabold text-white focus:outline-none focus:border-indigo-500">
+                        <button type="button" onclick="adjustCalcLot(0.01)" class="w-11 h-12 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-lg active:scale-95 transition">+</button>
+                    </div>
+
+                    <!-- Tezkor lot tanlash tugmalari -->
+                    <div class="grid grid-cols-6 gap-1.5 mt-2">
+                        <button type="button" onclick="setCalcLot(0.01)" class="py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300">0.01</button>
+                        <button type="button" onclick="setCalcLot(0.05)" class="py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300">0.05</button>
+                        <button type="button" onclick="setCalcLot(0.10)" class="py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300">0.10</button>
+                        <button type="button" onclick="setCalcLot(0.25)" class="py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300">0.25</button>
+                        <button type="button" onclick="setCalcLot(0.50)" class="py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300">0.50</button>
+                        <button type="button" onclick="setCalcLot(1.00)" class="py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300">1.00</button>
+                    </div>
+                </div>
+
+                <!-- 3. Pipslar soni -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="calcPipsCount" class="text-xs font-semibold text-slate-300">Pipslar soni</label>
+                        <div class="flex gap-1">
+                            <button type="button" onclick="setCalcSign(1)" id="signPlusBtn" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[11px] font-bold border border-emerald-500/40">+ Foyda</button>
+                            <button type="button" onclick="setCalcSign(-1)" id="signMinusBtn" class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[11px] font-bold">- Zarar</button>
+                        </div>
+                    </div>
+                    <input type="number" id="calcPipsCount" step="0.1" value="25" oninput="calculatePips()" placeholder="Pipslar miqdori..." class="w-full h-12 bg-slate-950 border border-slate-700 rounded-xl px-4 text-center text-lg font-extrabold text-white focus:outline-none focus:border-indigo-500">
+                    
+                    <!-- Tezkor pips tugmalari -->
+                    <div class="grid grid-cols-5 gap-1.5 mt-2">
+                        <button type="button" onclick="setCalcPips(10)" class="py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300">10 pips</button>
+                        <button type="button" onclick="setCalcPips(20)" class="py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300">20 pips</button>
+                        <button type="button" onclick="setCalcPips(30)" class="py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300">30 pips</button>
+                        <button type="button" onclick="setCalcPips(50)" class="py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300">50 pips</button>
+                        <button type="button" onclick="setCalcPips(100)" class="py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300">100 pips</button>
+                    </div>
+                </div>
+
+                <!-- NATIJA KARTASI -->
+                <div id="calcResultCard" class="rounded-2xl p-4 bg-gradient-to-br from-slate-950 to-slate-900 border border-emerald-500/30 space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                        <span class="text-xs text-slate-400">1 pip qiymati (<span id="resLotDisplay">0.10</span> lot):</span>
+                        <span id="resSinglePipVal" class="text-sm font-bold text-white">$1.00</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-xs text-slate-400 block">Umumiy natija</span>
+                            <span id="resSummarySub" class="text-[11px] text-slate-500">25 pips × $1.00</span>
+                        </div>
+                        <div id="resTotalUsd" class="text-2xl font-black text-emerald-400">+$25.00</div>
+                    </div>
+
+                    <!-- Jurnalga o'tkazish tugmasi -->
+                    <button type="button" onclick="transferCalcToJournal()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg shadow-indigo-600/20 active:scale-[0.98] transition flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        Natijani Jurnalga qo'shish
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 3-BO'LIM: QAYDLAR (NOTES)                                 -->
+        <!-- ========================================================= -->
+        <section id="tab-notes" class="tab-content hidden space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-base font-bold text-white">Treyding Qaydlar (Notes)</h2>
+                    <p class="text-xs text-slate-400">Bozor tahlili, qoidalar va psixologiya kundaligi</p>
+                </div>
+                <button onclick="openNoteModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-600/20 active:scale-95 transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                    Yangi qayd
+                </button>
+            </div>
+
+            <!-- Qidiruv va Teg filtri -->
+            <div class="space-y-2">
+                <div class="relative">
+                    <input type="text" id="noteSearchInput" oninput="renderNotes()" placeholder="Qaydlardan qidirish..." class="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+                    <svg class="w-4 h-4 text-slate-500 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                </div>
+                
+                <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                    <button onclick="setNoteTagFilter('all')" data-ntag="all" class="note-tag-btn shrink-0 px-3 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white">Barchasi</button>
+                    <button onclick="setNoteTagFilter('Bozor tahlili')" data-ntag="Bozor tahlili" class="note-tag-btn shrink-0 px-3 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 border border-slate-800 text-slate-300">Bozor tahlili</button>
+                    <button onclick="setNoteTagFilter('Qoidalar')" data-ntag="Qoidalar" class="note-tag-btn shrink-0 px-3 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 border border-slate-800 text-slate-300">Qoidalar</button>
+                    <button onclick="setNoteTagFilter('Psixologiya')" data-ntag="Psixologiya" class="note-tag-btn shrink-0 px-3 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 border border-slate-800 text-slate-300">Psixologiya</button>
+                    <button onclick="setNoteTagFilter('Xatolar')" data-ntag="Xatolar" class="note-tag-btn shrink-0 px-3 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 border border-slate-800 text-slate-300">Xatolar</button>
+                </div>
+            </div>
+
+            <!-- Qaydlar ro'yxati -->
+            <div id="notesList" class="space-y-2.5">
+                <!-- JS orqali to'ldiriladi -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- SUZUVCHI TEZKOR QO'SHISH TUGMASI (FAB) -->
+    <button onclick="openTradeModal()" id="fabAddTrade" aria-label="Yangi savdo qo'shish" class="fixed right-4 bottom-20 z-30 w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 to-emerald-500 text-white shadow-xl shadow-indigo-950/80 flex items-center justify-center active:scale-90 transition hover:brightness-110">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
+        </svg>
+    </button>
+
+    <!-- PASTKI MOBIL NAVIGATSIYA PANELI (BOTTOM BAR) -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-lg border-t border-slate-800/90 bottom-nav-safe">
+        <div class="max-w-lg mx-auto grid grid-cols-3 h-16">
+            <button onclick="switchTab('journal')" id="nav-journal" class="nav-btn flex flex-col items-center justify-center gap-1 text-indigo-400 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                </svg>
+                <span class="text-[11px] font-bold">Jurnal</span>
+            </button>
+
+            <button onclick="switchTab('calculator')" id="nav-calculator" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                </svg>
+                <span class="text-[11px] font-semibold">Pips Kalkulyator</span>
+            </button>
+
+            <button onclick="switchTab('notes')" id="nav-notes" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                </svg>
+                <span class="text-[11px] font-semibold">Qaydlar (Notes)</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: SAVDO QO'SHISH / TAHRIRLASH                      -->
+    <!-- ========================================================= -->
+    <div id="tradeModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-slate-900 border-t sm:border border-slate-800 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 id="tradeModalTitle" class="text-base font-bold text-white">Yangi savdo qo'shish</h3>
+                <button onclick="closeTradeModal()" class="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="tradeForm" onsubmit="saveTrade(event)" class="space-y-3.5">
+                <input type="hidden" id="tradeId">
+
+                <!-- Tezkor juftlik chiplari -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1.5">Juftlik (Pair)</label>
+                    <div class="flex gap-1.5 overflow-x-auto no-scrollbar mb-2">
+                        <button type="button" onclick="setTradePair('XAU/USD')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-xs font-semibold text-slate-200 transition">XAU/USD</button>
+                        <button type="button" onclick="setTradePair('EUR/USD')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-xs font-semibold text-slate-200 transition">EUR/USD</button>
+                        <button type="button" onclick="setTradePair('GBP/USD')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-xs font-semibold text-slate-200 transition">GBP/USD</button>
+                        <button type="button" onclick="setTradePair('BTC/USD')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-xs font-semibold text-slate-200 transition">BTC/USD</button>
+                        <button type="button" onclick="setTradePair('US100')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-xs font-semibold text-slate-200 transition">US100</button>
+                        <button type="button" onclick="setTradePair('USD/JPY')" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-xs font-semibold text-slate-200 transition">USD/JPY</button>
+                    </div>
+                    <input type="text" id="tradePair" required placeholder="Masalan: XAU/USD" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold uppercase text-white focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <!-- Yo'nalish: BUY / SELL -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="dirBuyBtn" onclick="setTradeDirection('BUY')" class="py-2.5 rounded-xl font-bold text-xs border border-emerald-500 bg-emerald-500/20 text-emerald-400 transition">
+                        BUY (Sotib olish)
+                    </button>
+                    <button type="button" id="dirSellBtn" onclick="setTradeDirection('SELL')" class="py-2.5 rounded-xl font-bold text-xs border border-slate-800 bg-slate-950 text-slate-400 transition">
+                        SELL (Sotish)
+                    </button>
+                    <input type="hidden" id="tradeDirection" value="BUY">
+                </div>
+
+                <!-- Lot hajmi va Pips -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Lot hajmi</label>
+                        <input type="number" id="tradeLot" step="0.001" min="0.001" required value="0.10" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Pips (+ yoki -)</label>
+                        <input type="number" id="tradePips" step="0.1" placeholder="Masalan: 35" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <!-- Foyda / Zarar ($) va Sana -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Foyda / Zarar ($)</label>
+                        <input type="number" id="tradePnl" step="0.01" required placeholder="+50 yoki -25" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-extrabold text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Sana</label>
+                        <input type="date" id="tradeDate" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <!-- Strategiya / Setup -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Strategiya / Setup</label>
+                    <input type="text" id="tradeSetup" placeholder="Masalan: SMC Order Block, Breakout, Trend..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <!-- Izoh -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Izoh / Xulosa</label>
+                    <textarea id="tradeNote" rows="2" placeholder="Savdo nega ochildi va qanday yakunlandi?" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"></textarea>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-600 text-white font-bold text-sm shadow-lg active:scale-[0.98] transition">
+                    Jurnalga Saqlash
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: QAYD (NOTE) QO'SHISH / TAHRIRLASH                -->
+    <!-- ========================================================= -->
+    <div id="noteModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-slate-900 border-t sm:border border-slate-800 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 id="noteModalTitle" class="text-base font-bold text-white">Yangi qayd yaratish</h3>
+                <button onclick="closeNoteModal()" class="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form onsubmit="saveNote(event)" class="space-y-3.5">
+                <input type="hidden" id="noteId">
+                
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Sarlavha</label>
+                    <input type="text" id="noteTitle" required placeholder="Masalan: Haftalik XAU/USD rejasi" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Bo'lim / Teg</label>
+                        <select id="noteTag" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                            <option value="Bozor tahlili">Bozor tahlili</option>
+                            <option value="Qoidalar">Qoidalar</option>
+                            <option value="Psixologiya">Psixologiya</option>
+                            <option value="Xatolar">Xatolar</option>
+                        </select>
+                    </div>
+                    <div class="flex items-end">
+                        <label class="flex items-center gap-2 cursor-pointer bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 w-full">
+                            <input type="checkbox" id="notePinned" class="w-4 h-4 rounded text-indigo-600 focus:ring-0 bg-slate-800 border-slate-600">
+                            <span class="text-xs font-medium text-slate-300">Yuqoriga qadash (Pin)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Qayd matni</label>
+                    <textarea id="noteContent" rows="5" required placeholder="Fikrlaringiz, savdo qoidalari yoki bozor kuzatuvlarini yozing..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs leading-relaxed text-white focus:outline-none focus:border-indigo-500"></textarea>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg active:scale-[0.98] transition">
+                    Qaydni Saqlash
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: MA'LUMOTLARNI SAQLASH / EKSPORT (BACKUP)         -->
+    <!-- ========================================================= -->
+    <div id="backupModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-slate-900 border-t sm:border border-slate-800 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-white">Ma'lumotlarni boshqarish</h3>
+                <button onclick="closeBackupModal()" class="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            
+            <p class="text-xs text-slate-400 leading-relaxed">
+                Barcha savdolaringiz va qaydlaringiz telefoningiz xotirasida avtomatik saqlanadi. Qo'shimcha xavfsizlik uchun fayl ko'rinishida yuklab olishingiz mumkin.
+            </p>
+
+            <div class="space-y-2.5">
+                <button onclick="exportCSV()" class="w-full py-3 px-4 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-bold text-xs flex items-center justify-between transition">
+                    <span>Excel / CSV jadval ko'rinishida yuklash</span>
+                    <span>.CSV</span>
+                </button>
+
+                <button onclick="exportJSON()" class="w-full py-3 px-4 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-bold text-xs flex items-center justify-between transition">
+                    <span>To'liq zaxira nusxa (JSON) yuklash</span>
+                    <span>.JSON</span>
+                </button>
+
+                <label class="w-full py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center justify-between cursor-pointer transition">
+                    <span>Zaxira fayldan tiklash (Import JSON)</span>
+                    <span class="text-indigo-400">Tanlash</span>
+                    <input type="file" accept=".json" onchange="importJSON(event)" class="hidden">
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- XABARNOMA (TOAST NOTIFICATION) -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+        <div id="toastContent" class="px-4 py-2.5 rounded-2xl bg-slate-800 border border-slate-700 text-white text-xs font-semibold shadow-2xl flex items-center gap-2">
+            <span id="toastIcon">✅</span>
+            <span id="toastText">Saqlandi</span>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT LOGIKASI                                       -->
+    <!-- ========================================================= -->
+    <script>
+        // --- MA'LUMOTLAR BAZASI VA BOSHLANG'ICH HOLAT ---
+        const STORAGE_TRADES_KEY = 'uz_trading_journal_trades_v1';
+        const STORAGE_NOTES_KEY = 'uz_trading_journal_notes_v1';
+
+        // Birinchi marta ochilganda ko'rinadigan namunaviy savdolar
+        const defaultTrades = [
+            {
+                id: 't1',
+                pair: 'XAU/USD',
+                direction: 'BUY',
+                lot: 0.15,
+                pips: 42,
+                pnl: 63.00,
+                date: getRelativeDate(-4),
+                setup: 'SMC Order Block',
+                note: 'London sessiyasida likvidlik yig\'ilgandan so\'ng kirildi.'
+            },
+            {
+                id: 't2',
+                pair: 'EUR/USD',
+                direction: 'SELL',
+                lot: 0.20,
+                pips: -18,
+                pnl: -36.00,
+                date: getRelativeDate(-3),
+                setup: 'Trendline Breakout',
+                note: 'Yangilik vaqtida stop-loss urildi.'
+            },
+            {
+                id: 't3',
+                pair: 'GBP/USD',
+                direction: 'BUY',
+                lot: 0.25,
+                pips: 34,
+                pnl: 85.00,
+                date: getRelativeDate(-2),
+                setup: 'FVG + Support',
+                note: 'Reja bo\'yicha 1:3 RR bilan yopildi.'
+            },
+            {
+                id: 't4',
+                pair: 'XAU/USD',
+                direction: 'SELL',
+                lot: 0.10,
+                pips: -22,
+                pnl: -22.00,
+                date: getRelativeDate(-1),
+                setup: 'Resistance Rejection',
+                note: 'Shoshilib erta kirib qo\'ydim.'
+            },
+            {
+                id: 't5',
+                pair: 'BTC/USD',
+                direction: 'BUY',
+                lot: 0.50,
+                pips: 190,
+                pnl: 95.00,
+                date: getRelativeDate(0),
+                setup: 'NY Session Continuation',
+                note: 'Kuchli impuls bilan TP1 va TP2 olindi.'
+            }
+        ];
+
+        const defaultNotes = [
+            {
+                id: 'n1',
+                title: 'Kunlik Savdo Qoidalarim (Checklist)',
+                tag: 'Qoidalar',
+                pinned: true,
+                date: getRelativeDate(-2),
+                content: '1. Kunlik maksimal zarar: depozitning 2% dan oshmasin.\n2. Bir kunda maksimum 3 ta sifatli savdo.\n3. Stop-Loss qo\'ymasdan hech qachon bitim ochmaslik.\n4. Yangiliklardan 15 daqiqa oldin va keyin bozorni kuzatish.'
+            },
+            {
+                id: 'n2',
+                title: 'XAU/USD va DXY tahlili',
+                tag: 'Bozor tahlili',
+                pinned: false,
+                date: getRelativeDate(0),
+                content: 'Dollar indeksi (DXY) qarshilik zonasiga yaqinlashmoqda. Agar DXY pastga qaytsa, Oltin (XAU/USD) da uzoq muddatli BUY imkoniyatlarini qidiramiz.'
+            }
+        ];
+
+        let trades = [];
+        let notes = [];
+        let pnlChartInstance = null;
+        let currentChartMode = 'combined'; // 'combined' | 'separate' | 'profit' | 'loss'
+        let filterResult = 'all'; // 'all' | 'profit' | 'loss'
+        let noteTagFilter = 'all';
+        let calcSign = 1; // 1 for profit, -1 for loss
+
+        // Yordamchi: Nisbiy sana olish (YYYY-MM-DD)
+        function getRelativeDate(offsetDays) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            return d.toISOString().split('T')[0];
         }
-      }
 
-      function importBackupJson(file) {
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          try {
-            const parsed = JSON.parse(event.target.result);
-            if (!parsed || (!Array.isArray(parsed.trades) && !Array.isArray(parsed.notes))) {
-              showToast("Noto'g'ri JSON fayl formati", 'error');
-              return;
+        // Ilovani ishga tushirish
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            populatePairFilter();
+            renderAll();
+            calculatePips();
+        });
+
+        function loadData() {
+            const savedTrades = localStorage.getItem(STORAGE_TRADES_KEY);
+            const savedNotes = localStorage.getItem(STORAGE_NOTES_KEY);
+
+            if (savedTrades) {
+                try { trades = JSON.parse(savedTrades); } catch (e) { trades = [...defaultTrades]; }
+            } else {
+                trades = [...defaultTrades];
+                saveTradesToStorage();
             }
 
-            if (Array.isArray(parsed.trades)) {
-              state.trades = parsed.trades;
-              saveToStorage(STORAGE_KEYS.TRADES, state.trades);
+            if (savedNotes) {
+                try { notes = JSON.parse(savedNotes); } catch (e) { notes = [...defaultNotes]; }
+            } else {
+                notes = [...defaultNotes];
+                saveNotesToStorage();
             }
-            if (Array.isArray(parsed.notes)) {
-              state.notes = parsed.notes;
-              saveToStorage(STORAGE_KEYS.NOTES, state.notes);
+        }
+
+        function saveTradesToStorage() {
+            localStorage.setItem(STORAGE_TRADES_KEY, JSON.stringify(trades));
+        }
+
+        function saveNotesToStorage() {
+            localStorage.setItem(STORAGE_NOTES_KEY, JSON.stringify(notes));
+        }
+
+        // --- TABLARARO O'TISH (NAVIGATION) ---
+        function switchTab(tabName) {
+            // Barcha bo'limlarni yashirish
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            // Pastki tugmalar rangini yangilash
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-indigo-400');
+                btn.classList.add('text-slate-400');
+            });
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            activeBtn.classList.remove('text-slate-400');
+            activeBtn.classList.add('text-indigo-400');
+
+            // FAB tugmasini faqat Jurnal bo'limida ko'rsatish
+            const fab = document.getElementById('fabAddTrade');
+            if (tabName === 'journal') {
+                fab.classList.remove('hidden');
+                renderChart(getFilteredTrades());
+            } else {
+                fab.classList.add('hidden');
             }
 
-            refreshJournalUI();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // --- FILTRLASH LOGIKASI ---
+        function populatePairFilter() {
+            const select = document.getElementById('filterPair');
+            const currentVal = select.value;
+            const pairs = [...new Set(trades.map(t => t.pair.toUpperCase()))].sort();
+            
+            select.innerHTML = '<option value="all">Juftlik: Barchasi</option>';
+            pairs.forEach(pair => {
+                const opt = document.createElement('option');
+                opt.value = pair;
+                opt.textContent = pair;
+                select.appendChild(opt);
+            });
+            if (pairs.includes(currentVal)) select.value = currentVal;
+        }
+
+        function setFilterResult(res) {
+            filterResult = res;
+            document.querySelectorAll('.filter-res-btn').forEach(btn => {
+                if (btn.dataset.filterRes === res) {
+                    btn.className = 'filter-res-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition';
+                } else {
+                    btn.className = 'filter-res-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+                }
+            });
+            applyFilters();
+        }
+
+        function resetFilters() {
+            filterResult = 'all';
+            document.getElementById('filterPair').value = 'all';
+            document.getElementById('filterDirection').value = 'all';
+            document.getElementById('filterPeriod').value = 'all';
+            setFilterResult('all');
+        }
+
+        function getFilteredTrades() {
+            const pairFilter = document.getElementById('filterPair').value;
+            const dirFilter = document.getElementById('filterDirection').value;
+            const periodFilter = document.getElementById('filterPeriod').value;
+
+            const todayStr = getRelativeDate(0);
+            const weekAgoStr = getRelativeDate(-7);
+            const monthStartStr = todayStr.slice(0, 7) + '-01';
+
+            // "Tozalash" tugmasini ko'rsatish yoki yashirish
+            const isFiltered = filterResult !== 'all' || pairFilter !== 'all' || dirFilter !== 'all' || periodFilter !== 'all';
+            document.getElementById('resetFilterBtn').classList.toggle('hidden', !isFiltered);
+
+            return trades.filter(t => {
+                if (filterResult === 'profit' && t.pnl <= 0) return false;
+                if (filterResult === 'loss' && t.pnl >= 0) return false;
+                if (pairFilter !== 'all' && t.pair.toUpperCase() !== pairFilter) return false;
+                if (dirFilter !== 'all' && t.direction !== dirFilter) return false;
+                if (periodFilter === 'today' && t.date !== todayStr) return false;
+                if (periodFilter === 'week' && t.date < weekAgoStr) return false;
+                if (periodFilter === 'month' && t.date < monthStartStr) return false;
+                return true;
+            }).sort((a, b) => new Date(b.date) - new Date(a.date));
+        }
+
+        function applyFilters() {
+            renderAll();
+        }
+
+        function renderAll() {
+            const filtered = getFilteredTrades();
+            updateKPIs(filtered);
+            renderChart(filtered);
+            renderTradesList(filtered);
             renderNotes();
-            showToast("Ma'lumotlar JSON fayldan muvaffaqiyatli tiklandi", 'success');
-          } catch (err) {
-            console.error('JSON import xatosi:', err);
-            showToast("JSON faylni o'qishda xato yuz berdi", 'error');
-          }
-        };
-        reader.readAsText(file);
-      }
+        }
 
-      // =======================================================
-      // 10. HODISALARNI BOG'LASH (EVENT LISTENERS)
-      // =======================================================
-      function bindEvents() {
-        // Pastki navigatsiya
-        document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
-          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-        });
+        // --- KPI STATISTIKANI YANGILASH ---
+        function updateKPIs(list) {
+            let grossProfit = 0;
+            let grossLoss = 0;
+            let totalPips = 0;
+            let wins = 0;
+            let losses = 0;
 
-        // JSON Eksport / Import
-        document.getElementById('exportJsonBtn').addEventListener('click', exportBackupJson);
-        document.getElementById('importJsonTriggerBtn').addEventListener('click', () => {
-          document.getElementById('importJsonInput').click();
-        });
-        document.getElementById('importJsonInput').addEventListener('change', (e) => {
-          const file = e.target.files?.[0];
-          if (file) importBackupJson(file);
-          e.target.value = '';
-        });
-
-        // Grafik rejimi tugmalari
-        document.querySelectorAll('.chart-mode-btn').forEach((btn) => {
-          btn.addEventListener('click', () => setChartMode(btn.dataset.chartMode));
-        });
-
-        // Grafik interaktiv hover / touch
-        const canvas = document.getElementById('pnlCanvas');
-        canvas.addEventListener('mousemove', (e) => handleChartPointer(e.clientX));
-        canvas.addEventListener('touchstart', (e) => {
-          if (e.touches?.[0]) handleChartPointer(e.touches[0].clientX);
-        }, { passive: true });
-        canvas.addEventListener('touchmove', (e) => {
-          if (e.touches?.[0]) handleChartPointer(e.touches[0].clientX);
-        }, { passive: true });
-        canvas.addEventListener('mouseleave', () => {
-          state.hoveredPointIndex = -1;
-          document.getElementById('chartTooltip')?.classList.add('hidden');
-          renderChart();
-        });
-
-        window.addEventListener('resize', () => {
-          if (state.activeTab === 'journal') renderChart();
-        });
-
-        // Filtrlar: Qidiruv
-        document.getElementById('filterSearchInput').addEventListener('input', (e) => {
-          state.filters.search = e.target.value;
-          refreshJournalUI();
-        });
-
-        // Filtrlar: Natija
-        document.querySelectorAll('.filter-outcome-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.filters.outcome = btn.dataset.outcome;
-            document.querySelectorAll('.filter-outcome-btn').forEach((b) => {
-              const active = b.dataset.outcome === state.filters.outcome;
-              b.className = `filter-outcome-btn min-h-[40px] rounded-xl text-xs font-semibold border transition ${
-                active
-                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
-                  : 'bg-obsidian text-slate-300 border-borderdark hover:border-slate-600'
-              }`;
+            list.forEach(t => {
+                const pnl = Number(t.pnl) || 0;
+                const pips = Number(t.pips) || 0;
+                totalPips += pips;
+                if (pnl > 0) {
+                    grossProfit += pnl;
+                    wins++;
+                } else if (pnl < 0) {
+                    grossLoss += Math.abs(pnl);
+                    losses++;
+                }
             });
-            refreshJournalUI();
-          });
-        });
 
-        // Filtrlar: Yo'nalish
-        document.querySelectorAll('.filter-side-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.filters.side = btn.dataset.side;
-            document.querySelectorAll('.filter-side-btn').forEach((b) => {
-              const active = b.dataset.side === state.filters.side;
-              b.className = `filter-side-btn min-h-[40px] rounded-xl text-xs font-semibold border transition ${
-                active
-                  ? 'bg-sky-500/15 text-sky-300 border-sky-500/40'
-                  : 'bg-obsidian text-slate-300 border-borderdark hover:border-slate-600'
-              }`;
+            const netPnl = grossProfit - grossLoss;
+            const totalTrades = list.length;
+            const winRate = totalTrades > 0 ? Math.round((wins / totalTrades) * 100) : 0;
+
+            // Net PnL
+            const netEl = document.getElementById('kpiNetPnl');
+            netEl.textContent = `${netPnl >= 0 ? '+' : '-'}$${Math.abs(netPnl).toFixed(2)}`;
+            netEl.className = `text-xl font-extrabold tracking-tight ${netPnl > 0 ? 'text-emerald-400' : netPnl < 0 ? 'text-rose-400' : 'text-white'}`;
+
+            // Badge
+            const badgeEl = document.getElementById('kpiNetBadge');
+            if (netPnl >= 0) {
+                badgeEl.textContent = 'Foydada';
+                badgeEl.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400';
+            } else {
+                badgeEl.textContent = 'Zararda';
+                badgeEl.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-400';
+            }
+
+            document.getElementById('kpiTotalPips').textContent = `${totalPips >= 0 ? '+' : ''}${totalPips.toFixed(1)} pips`;
+            document.getElementById('kpiWinRate').textContent = `${winRate}%`;
+            document.getElementById('kpiTradesCount').textContent = `${totalTrades} savdo`;
+            document.getElementById('kpiWinLossSplit').textContent = `${wins} foyda / ${losses} zarar`;
+            document.getElementById('kpiGrossProfit').textContent = `+$${grossProfit.toFixed(2)}`;
+            document.getElementById('kpiGrossLoss').textContent = `-$${grossLoss.toFixed(2)}`;
+        }
+
+        // --- INTERAKTIV GRAFIK (FOYDA VA ZARARNI ALOHIDA YOKI BIRGALIKDA) ---
+        function setChartMode(mode) {
+            currentChartMode = mode;
+            const labels = {
+                combined: 'Birgalikda (Sof balans va natija)',
+                separate: 'Alohida (Foyda va Zarar ustunlari)',
+                profit: 'Faqat Foyda dinamikasi',
+                loss: 'Faqat Zarar dinamikasi'
+            };
+            document.getElementById('chartModeLabel').textContent = labels[mode];
+
+            document.querySelectorAll('.chart-mode-btn').forEach(btn => {
+                btn.className = 'chart-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-white';
             });
-            refreshJournalUI();
-          });
-        });
+            const activeBtn = document.getElementById(`btn-chart-${mode}`);
+            if (mode === 'profit') {
+                activeBtn.className = 'chart-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold transition bg-emerald-600 text-white shadow';
+            } else if (mode === 'loss') {
+                activeBtn.className = 'chart-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold transition bg-rose-600 text-white shadow';
+            } else {
+                activeBtn.className = 'chart-mode-btn py-1.5 px-1 rounded-lg text-[11px] font-semibold transition bg-indigo-600 text-white shadow';
+            }
 
-        // Filtrlar: Vaqt oralig'i
-        document.querySelectorAll('.filter-tf-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.filters.tf = btn.dataset.tf;
-            document.querySelectorAll('.filter-tf-btn').forEach((b) => {
-              const active = b.dataset.tf === state.filters.tf;
-              b.className = `filter-tf-btn min-h-[40px] rounded-xl text-xs font-semibold border transition ${
-                active
-                  ? 'bg-violet-500/15 text-violet-300 border-violet-500/40'
-                  : 'bg-obsidian text-slate-300 border-borderdark hover:border-slate-600'
-              }`;
+            renderChart(getFilteredTrades());
+        }
+
+        function renderChart(list) {
+            const ctx = document.getElementById('pnlChart').getContext('2d');
+            const emptyState = document.getElementById('chartEmptyState');
+
+            if (pnlChartInstance) {
+                pnlChartInstance.destroy();
+            }
+
+            if (list.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            // Xronologik tartibda saralash (eski -> yangi)
+            const chronological = [...list].reverse();
+            const labels = chronological.map((t, i) => `${t.date.slice(5)} (${t.pair})`);
+            
+            let datasets = [];
+
+            if (currentChartMode === 'combined') {
+                // Birgalikda: Kumulyativ balans chizig'i + har bir savdo ustuni
+                let runningTotal = 0;
+                const cumulativeData = chronological.map(t => {
+                    runningTotal += Number(t.pnl);
+                    return Number(runningTotal.toFixed(2));
+                });
+                const individualData = chronological.map(t => Number(t.pnl));
+
+                datasets = [
+                    {
+                        type: 'line',
+                        label: 'Umumiy Balans ($)',
+                        data: cumulativeData,
+                        borderColor: '#6366f1',
+                        backgroundColor: 'rgba(99, 102, 241, 0.12)',
+                        borderWidth: 2.5,
+                        tension: 0.35,
+                        fill: true,
+                        pointRadius: 3,
+                        pointBackgroundColor: '#818cf8'
+                    },
+                    {
+                        type: 'bar',
+                        label: 'Savdo natijasi ($)',
+                        data: individualData,
+                        backgroundColor: individualData.map(v => v >= 0 ? 'rgba(16, 185, 129, 0.7)' : 'rgba(244, 63, 94, 0.7)'),
+                        borderRadius: 5,
+                        barPercentage: 0.5
+                    }
+                ];
+            } else if (currentChartMode === 'separate') {
+                // Alohida: Foyda (yashil) va Zarar (qizil) alohida dataset sifatida
+                const profitSeries = chronological.map(t => t.pnl > 0 ? Number(t.pnl) : 0);
+                const lossSeries = chronological.map(t => t.pnl < 0 ? Math.abs(Number(t.pnl)) : 0);
+
+                datasets = [
+                    {
+                        type: 'bar',
+                        label: 'Foyda ($)',
+                        data: profitSeries,
+                        backgroundColor: 'rgba(16, 185, 129, 0.85)',
+                        borderColor: '#10b981',
+                        borderWidth: 1,
+                        borderRadius: 5
+                    },
+                    {
+                        type: 'bar',
+                        label: 'Zarar ($)',
+                        data: lossSeries,
+                        backgroundColor: 'rgba(244, 63, 94, 0.85)',
+                        borderColor: '#f43f5e',
+                        borderWidth: 1,
+                        borderRadius: 5
+                    }
+                ];
+            } else if (currentChartMode === 'profit') {
+                const profitOnly = chronological.filter(t => t.pnl > 0);
+                const pLabels = profitOnly.map(t => `${t.date.slice(5)} (${t.pair})`);
+                const pData = profitOnly.map(t => Number(t.pnl));
+
+                pnlChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: pLabels,
+                        datasets: [{
+                            label: 'Foyda ($)',
+                            data: pData,
+                            backgroundColor: 'rgba(16, 185, 129, 0.85)',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: getChartOptions()
+                });
+                return;
+            } else if (currentChartMode === 'loss') {
+                const lossOnly = chronological.filter(t => t.pnl < 0);
+                const lLabels = lossOnly.map(t => `${t.date.slice(5)} (${t.pair})`);
+                const lData = lossOnly.map(t => Math.abs(Number(t.pnl)));
+
+                pnlChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: lLabels,
+                        datasets: [{
+                            label: 'Zarar ($)',
+                            data: lData,
+                            backgroundColor: 'rgba(244, 63, 94, 0.85)',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: getChartOptions()
+                });
+                return;
+            }
+
+            pnlChartInstance = new Chart(ctx, {
+                data: { labels, datasets },
+                options: getChartOptions()
             });
-            refreshJournalUI();
-          });
-        });
+        }
 
-        // Filtrlarni tozalash
-        document.getElementById('resetFiltersBtn').addEventListener('click', () => {
-          state.filters = { search: '', outcome: 'all', side: 'all', tf: 'all' };
-          document.getElementById('filterSearchInput').value = '';
-          document.querySelector('.filter-outcome-btn[data-outcome="all"]').click();
-          document.querySelector('.filter-side-btn[data-side="all"]').click();
-          document.querySelector('.filter-tf-btn[data-tf="all"]').click();
-          showToast("Filtrlar tozalandi", 'info');
-        });
+        function getChartOptions() {
+            return {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: {
+                        display: currentChartMode === 'separate' || currentChartMode === 'combined',
+                        labels: { color: '#94a3b8', boxWidth: 10, font: { size: 10, family: 'Inter' } }
+                    },
+                    tooltip: {
+                        backgroundColor: '#0f172a',
+                        titleColor: '#f8fafc',
+                        bodyColor: '#cbd5e1',
+                        borderColor: '#334155',
+                        borderWidth: 1,
+                        padding: 8
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#64748b', font: { size: 9 }, maxRotation: 0 }
+                    },
+                    y: {
+                        grid: { color: 'rgba(51, 65, 85, 0.35)' },
+                        ticks: {
+                            color: '#64748b',
+                            font: { size: 10 },
+                            callback: (val) => '$' + val
+                        }
+                    }
+                }
+            };
+        }
 
-        // Savdo kartasiga bosish (tahrirlash) yoki o'chirish tugmasi
-        document.getElementById('tradesListContainer').addEventListener('click', (e) => {
-          const delBtn = e.target.closest('.delete-trade-btn');
-          if (delBtn) {
-            e.stopPropagation();
-            deleteTradeById(delBtn.dataset.deleteTrade);
-            return;
-          }
+        // --- SAVDOLAR RO'YXATINI CHIZISH ---
+        function renderTradesList(list) {
+            const container = document.getElementById('tradesList');
+            document.getElementById('filteredCountBadge').textContent = `(${list.length})`;
 
-          const card = e.target.closest('.trade-card');
-          if (card) {
-            const trade = state.trades.find((t) => t.id === card.dataset.tradeId);
-            if (trade) openTradeModal(trade);
-          }
-        });
+            if (list.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl p-8 text-center space-y-2">
+                        <p class="text-sm font-semibold text-slate-300">Savdolar topilmadi</p>
+                        <p class="text-xs text-slate-500">Filtrni o'zgartiring yoki "+ Tezkor qo'shish" tugmasini bosing.</p>
+                    </div>
+                `;
+                return;
+            }
 
-        // Tezkor qo'shish modalini ochish / yopish
-        document.getElementById('openQuickAddBtn').addEventListener('click', () => openTradeModal());
-        document.getElementById('closeTradeModalBtn').addEventListener('click', closeTradeModal);
-        document.getElementById('tradeModalBackdrop').addEventListener('click', (e) => {
-          if (e.target.id === 'tradeModalBackdrop') closeTradeModal();
-        });
+            container.innerHTML = list.map(trade => {
+                const isProfit = trade.pnl >= 0;
+                const pnlFormatted = `${isProfit ? '+' : '-'}$${Math.abs(trade.pnl).toFixed(2)}`;
+                const pipsFormatted = trade.pips ? `${trade.pips > 0 ? '+' : ''}${trade.pips} pips` : '';
+                const dirBadge = trade.direction === 'BUY'
+                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                    : 'bg-rose-500/15 text-rose-400 border-rose-500/30';
 
-        // Modal ichidagi BUY / SELL
-        document.getElementById('dirBuyBtn').addEventListener('click', () => {
-          setModalDirection('BUY');
-          autoCalcFromPrices();
-        });
-        document.getElementById('dirSellBtn').addEventListener('click', () => {
-          setModalDirection('SELL');
-          autoCalcFromPrices();
-        });
+                return `
+                    <div class="bg-slate-900/90 border border-slate-800/90 rounded-2xl p-3.5 space-y-2 transition hover:border-slate-700">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-10 h-10 rounded-xl ${isProfit ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'} flex items-center justify-center font-extrabold text-xs">
+                                    ${trade.pair.slice(0, 3)}
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-bold text-sm text-white">${escapeHtml(trade.pair)}</span>
+                                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border ${dirBadge}">${trade.direction}</span>
+                                        <span class="text-[11px] font-medium text-slate-400">${trade.lot} lot</span>
+                                    </div>
+                                    <div class="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
+                                        <span>${trade.date}</span>
+                                        ${trade.setup ? `<span class="text-indigo-400">• ${escapeHtml(trade.setup)}</span>` : ''}
+                                    </div>
+                                </div>
+                            </div>
 
-        // Tezkor juftlik pill tugmalari
-        document.querySelectorAll('.sym-pill').forEach((pill) => {
-          pill.addEventListener('click', () => {
-            document.getElementById('tradeSymbol').value = pill.dataset.sym;
-            autoCalcFromPips();
-          });
-        });
+                            <div class="text-right">
+                                <div class="text-sm font-extrabold ${isProfit ? 'text-emerald-400' : 'text-rose-400'}">${pnlFormatted}</div>
+                                ${pipsFormatted ? `<div class="text-[11px] font-medium text-slate-400">${pipsFormatted}</div>` : ''}
+                            </div>
+                        </div>
 
-        // Tezkor Foyda / Zarar presetlari
-        document.getElementById('presetQuickProfitBtn').addEventListener('click', () => {
-          document.getElementById('tradePips').value = 20;
-          autoCalcFromPips();
-          if (!document.getElementById('tradePnl').value) {
-            document.getElementById('tradePnl').value = 20;
-          }
-        });
+                        ${trade.note ? `<p class="text-xs text-slate-300 bg-slate-950/70 rounded-xl px-3 py-2 border border-slate-800/60">${escapeHtml(trade.note)}</p>` : ''}
 
-        document.getElementById('presetQuickLossBtn').addEventListener('click', () => {
-          document.getElementById('tradePips').value = -15;
-          autoCalcFromPips();
-          if (!document.getElementById('tradePnl').value) {
-            document.getElementById('tradePnl').value = -15;
-          }
-        });
+                        <div class="flex justify-end gap-2 pt-1">
+                            <button onclick="editTrade('${trade.id}')" class="text-[11px] font-semibold text-slate-400 hover:text-indigo-400 px-2 py-1 rounded-lg bg-slate-950 border border-slate-800">
+                                Tahrirlash
+                            </button>
+                            <button onclick="deleteTrade('${trade.id}')" class="text-[11px] font-semibold text-slate-400 hover:text-rose-400 px-2 py-1 rounded-lg bg-slate-950 border border-slate-800">
+                                O'chirish
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
 
-        // Avto-hisoblash triggerlari
-        document.getElementById('tradeEntry').addEventListener('input', autoCalcFromPrices);
-        document.getElementById('tradeExit').addEventListener('input', autoCalcFromPrices);
-        document.getElementById('tradePips').addEventListener('input', autoCalcFromPips);
-        document.getElementById('tradeLot').addEventListener('input', () => {
-          if (document.getElementById('tradeEntry').value && document.getElementById('tradeExit').value) {
-            autoCalcFromPrices();
-          } else if (document.getElementById('tradePips').value) {
-            autoCalcFromPips();
-          }
-        });
+        // --- SAVDO QO'SHISH VA TAHRIRLASH MODALI ---
+        function openTradeModal(prefill = null) {
+            const modal = document.getElementById('tradeModal');
+            const form = document.getElementById('tradeForm');
+            form.reset();
+            document.getElementById('tradeId').value = '';
+            document.getElementById('tradeModalTitle').textContent = 'Yangi savdo qo\'shish';
+            document.getElementById('tradeDate').value = getRelativeDate(0);
+            setTradeDirection('BUY');
 
-        // Modal formani saqlash va o'chirish
-        document.getElementById('tradeForm').addEventListener('submit', handleTradeSubmit);
-        document.getElementById('deleteTradeModalBtn').addEventListener('click', () => {
-          const id = document.getElementById('tradeEditId').value;
-          if (id) {
-            deleteTradeById(id);
+            if (prefill) {
+                if (prefill.pair) document.getElementById('tradePair').value = prefill.pair;
+                if (prefill.lot) document.getElementById('tradeLot').value = prefill.lot;
+                if (prefill.pips !== undefined) document.getElementById('tradePips').value = prefill.pips;
+                if (prefill.pnl !== undefined) document.getElementById('tradePnl').value = prefill.pnl;
+                if (prefill.note) document.getElementById('tradeNote').value = prefill.note;
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeTradeModal() {
+            document.getElementById('tradeModal').classList.add('hidden');
+        }
+
+        function setTradePair(pair) {
+            document.getElementById('tradePair').value = pair;
+        }
+
+        function setTradeDirection(dir) {
+            document.getElementById('tradeDirection').value = dir;
+            const buyBtn = document.getElementById('dirBuyBtn');
+            const sellBtn = document.getElementById('dirSellBtn');
+            if (dir === 'BUY') {
+                buyBtn.className = 'py-2.5 rounded-xl font-bold text-xs border border-emerald-500 bg-emerald-500/20 text-emerald-400 transition';
+                sellBtn.className = 'py-2.5 rounded-xl font-bold text-xs border border-slate-800 bg-slate-950 text-slate-400 transition';
+            } else {
+                sellBtn.className = 'py-2.5 rounded-xl font-bold text-xs border border-rose-500 bg-rose-500/20 text-rose-400 transition';
+                buyBtn.className = 'py-2.5 rounded-xl font-bold text-xs border border-slate-800 bg-slate-950 text-slate-400 transition';
+            }
+        }
+
+        function saveTrade(e) {
+            e.preventDefault();
+            const id = document.getElementById('tradeId').value;
+            const pair = document.getElementById('tradePair').value.trim().toUpperCase();
+            const direction = document.getElementById('tradeDirection').value;
+            const lot = parseFloat(document.getElementById('tradeLot').value) || 0.01;
+            const pipsVal = document.getElementById('tradePips').value;
+            const pips = pipsVal !== '' ? parseFloat(pipsVal) : 0;
+            const pnl = parseFloat(document.getElementById('tradePnl').value) || 0;
+            const date = document.getElementById('tradeDate').value;
+            const setup = document.getElementById('tradeSetup').value.trim();
+            const note = document.getElementById('tradeNote').value.trim();
+
+            if (id) {
+                const idx = trades.findIndex(t => t.id === id);
+                if (idx !== -1) {
+                    trades[idx] = { id, pair, direction, lot, pips, pnl, date, setup, note };
+                }
+                showToast('Savdo yangilandi');
+            } else {
+                trades.unshift({
+                    id: 't_' + Date.now(),
+                    pair, direction, lot, pips, pnl, date, setup, note
+                });
+                showToast('Yangi savdo qo\'shildi');
+            }
+
+            saveTradesToStorage();
+            populatePairFilter();
+            renderAll();
             closeTradeModal();
-          }
-        });
+        }
 
-        // Pip Kalkulyator hodisalari
-        ['calcPairSelect', 'calcLotInput', 'calcEntryPrice', 'calcPipsInput', 'calcCustomPipSize', 'calcCustomPipValPerLot'].forEach((id) => {
-          document.getElementById(id).addEventListener('input', recalculatePip);
-          document.getElementById(id).addEventListener('change', recalculatePip);
-        });
+        function editTrade(id) {
+            const trade = trades.find(t => t.id === id);
+            if (!trade) return;
+            openTradeModal();
+            document.getElementById('tradeModalTitle').textContent = 'Savdoni tahrirlash';
+            document.getElementById('tradeId').value = trade.id;
+            document.getElementById('tradePair').value = trade.pair;
+            setTradeDirection(trade.direction);
+            document.getElementById('tradeLot').value = trade.lot;
+            document.getElementById('tradePips').value = trade.pips || '';
+            document.getElementById('tradePnl').value = trade.pnl;
+            document.getElementById('tradeDate').value = trade.date;
+            document.getElementById('tradeSetup').value = trade.setup || '';
+            document.getElementById('tradeNote').value = trade.note || '';
+        }
 
-        document.querySelectorAll('.calc-curr-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.calc.accountCurr = btn.dataset.curr;
-            document.querySelectorAll('.calc-curr-btn').forEach((b) => {
-              const active = b.dataset.curr === state.calc.accountCurr;
-              b.className = `calc-curr-btn min-h-[42px] rounded-xl text-xs font-bold border ${
-                active
-                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
-                  : 'bg-obsidian text-slate-300 border-borderdark'
-              }`;
+        function deleteTrade(id) {
+            trades = trades.filter(t => t.id !== id);
+            saveTradesToStorage();
+            populatePairFilter();
+            renderAll();
+            showToast('Savdo o\'chirildi', '🗑️');
+        }
+
+        // --- 2-BO'LIM: PIPS KALKULYATORI LOGIKASI ---
+        function onInstrumentChange() {
+            const select = document.getElementById('calcInstrument');
+            const selectedOpt = select.options[select.selectedIndex];
+            const val = select.value;
+            const defaultPipVal = selectedOpt.dataset.pipval;
+
+            const customBox = document.getElementById('customPipValBox');
+            if (val === 'custom') {
+                customBox.classList.remove('hidden');
+            } else {
+                customBox.classList.add('hidden');
+                document.getElementById('calcPipPerLot').value = defaultPipVal;
+            }
+            calculatePips();
+        }
+
+        function setCalcLot(lot) {
+            document.getElementById('calcLotSize').value = lot;
+            calculatePips();
+        }
+
+        function adjustCalcLot(delta) {
+            const input = document.getElementById('calcLotSize');
+            let current = parseFloat(input.value) || 0;
+            let next = Math.max(0.001, Number((current + delta).toFixed(3)));
+            input.value = next;
+            calculatePips();
+        }
+
+        function setCalcPips(pips) {
+            document.getElementById('calcPipsCount').value = pips;
+            calculatePips();
+        }
+
+        function setCalcSign(sign) {
+            calcSign = sign;
+            const plusBtn = document.getElementById('signPlusBtn');
+            const minusBtn = document.getElementById('signMinusBtn');
+            if (sign === 1) {
+                plusBtn.className = 'px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[11px] font-bold border border-emerald-500/40';
+                minusBtn.className = 'px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[11px] font-bold';
+            } else {
+                minusBtn.className = 'px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[11px] font-bold border border-rose-500/40';
+                plusBtn.className = 'px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[11px] font-bold';
+            }
+            calculatePips();
+        }
+
+        function calculatePips() {
+            const lot = Math.max(0, parseFloat(document.getElementById('calcLotSize').value) || 0);
+            const rawPips = Math.abs(parseFloat(document.getElementById('calcPipsCount').value) || 0);
+            const pipPerStandardLot = parseFloat(document.getElementById('calcPipPerLot').value) || 10;
+
+            // Lot turini ko'rsatish
+            const lotLabel = document.getElementById('lotTypeLabel');
+            if (lot < 0.1) lotLabel.textContent = 'Mikro lot';
+            else if (lot < 1) lotLabel.textContent = 'Mini lot';
+            else lotLabel.textContent = 'Standart lot';
+
+            const singlePipValue = lot * pipPerStandardLot;
+            const totalUsd = singlePipValue * rawPips * calcSign;
+
+            document.getElementById('resLotDisplay').textContent = lot;
+            document.getElementById('resSinglePipVal').textContent = `$${singlePipValue.toFixed(2)}`;
+            document.getElementById('resSummarySub').textContent = `${calcSign === 1 ? '+' : '-'}${rawPips} pips × $${singlePipValue.toFixed(2)}`;
+
+            const totalEl = document.getElementById('resTotalUsd');
+            const cardEl = document.getElementById('calcResultCard');
+            totalEl.textContent = `${totalUsd >= 0 ? '+' : '-'}$${Math.abs(totalUsd).toFixed(2)}`;
+
+            if (totalUsd >= 0) {
+                totalEl.className = 'text-2xl font-black text-emerald-400';
+                cardEl.className = 'rounded-2xl p-4 bg-gradient-to-br from-slate-950 to-slate-900 border border-emerald-500/30 space-y-3';
+            } else {
+                totalEl.className = 'text-2xl font-black text-rose-400';
+                cardEl.className = 'rounded-2xl p-4 bg-gradient-to-br from-slate-950 to-slate-900 border border-rose-500/30 space-y-3';
+            }
+        }
+
+        function transferCalcToJournal() {
+            const select = document.getElementById('calcInstrument');
+            const selectedOpt = select.options[select.selectedIndex];
+            const pair = selectedOpt.dataset.pair !== 'CUSTOM' ? selectedOpt.dataset.pair : 'XAU/USD';
+            const lot = parseFloat(document.getElementById('calcLotSize').value) || 0.10;
+            const rawPips = Math.abs(parseFloat(document.getElementById('calcPipsCount').value) || 0);
+            const pipPerStandardLot = parseFloat(document.getElementById('calcPipPerLot').value) || 10;
+
+            const signedPips = rawPips * calcSign;
+            const totalUsd = Number((lot * pipPerStandardLot * signedPips).toFixed(2));
+
+            switchTab('journal');
+            openTradeModal({
+                pair: pair,
+                lot: lot,
+                pips: signedPips,
+                pnl: totalUsd,
+                note: 'Pips kalkulyatoridan o\'tkazildi.'
             });
-            recalculatePip();
-          });
-        });
+        }
 
-        document.querySelectorAll('.calc-lot-preset').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            document.getElementById('calcLotInput').value = btn.dataset.lot;
-            recalculatePip();
-          });
-        });
-
-        // Kalkulyatordan Jurnalga yuborish
-        document.getElementById('sendCalcToJournalBtn').addEventListener('click', () => {
-          const res = recalculatePip();
-          const spec = PAIR_SPECS[res.pairKey] || PAIR_SPECS['EUR/USD'];
-          switchTab('journal');
-          openTradeModal(null, {
-            symbol: spec.symbolShort,
-            lot: res.lot,
-            entry: res.entry,
-            pips: res.pips,
-            pnl: res.totalInAccountCurr,
-            direction: res.totalInAccountCurr < 0 ? 'SELL' : 'BUY',
-            notes: `Pip kalkulyatordan (${res.pairKey}, ${res.pips} pips)`
-          });
-        });
-
-        // Notes bo'limi hodisalari
-        document.querySelectorAll('.note-tag-btn').forEach((btn) => {
-          btn.addEventListener('click', () => setNoteFormTag(btn.dataset.noteTag));
-        });
-
-        document.getElementById('saveNoteBtn').addEventListener('click', saveNote);
-        document.getElementById('cancelNoteEditBtn').addEventListener('click', resetNoteForm);
-
-        document.getElementById('noteSearchInput').addEventListener('input', (e) => {
-          state.noteForm.search = e.target.value;
-          renderNotes();
-        });
-
-        document.querySelectorAll('.note-filter-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.noteForm.filterTag = btn.dataset.filterTag;
-            document.querySelectorAll('.note-filter-btn').forEach((b) => {
-              const active = b.dataset.filterTag === state.noteForm.filterTag;
-              b.className = `note-filter-btn min-h-[36px] px-3 rounded-xl text-xs font-semibold border shrink-0 ${
-                active
-                  ? 'bg-sky-500/15 text-sky-300 border-sky-500/40'
-                  : 'bg-obsidian text-slate-300 border-borderdark'
-              }`;
+        // --- 3-BO'LIM: QAYDLAR (NOTES) LOGIKASI ---
+        function setNoteTagFilter(tag) {
+            noteTagFilter = tag;
+            document.querySelectorAll('.note-tag-btn').forEach(btn => {
+                if (btn.dataset.ntag === tag) {
+                    btn.className = 'note-tag-btn shrink-0 px-3 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white';
+                } else {
+                    btn.className = 'note-tag-btn shrink-0 px-3 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 border border-slate-800 text-slate-300';
+                }
             });
             renderNotes();
-          });
-        });
-
-        document.getElementById('notesListContainer').addEventListener('click', (e) => {
-          const editBtn = e.target.closest('.edit-note-btn');
-          if (editBtn) {
-            startEditNote(editBtn.dataset.editNote);
-            return;
-          }
-
-          const delBtn = e.target.closest('.del-note-btn');
-          if (delBtn) {
-            deleteNote(delBtn.dataset.delNote);
-          }
-        });
-      }
-
-      // =======================================================
-      // 11. ILOVANI ISHGA TUSHIRISH
-      // =======================================================
-      function initApp() {
-        const storedTrades = loadFromStorage(STORAGE_KEYS.TRADES, null);
-        if (Array.isArray(storedTrades)) {
-          state.trades = storedTrades;
-        } else {
-          state.trades = DEFAULT_TRADES;
-          saveToStorage(STORAGE_KEYS.TRADES, state.trades);
         }
 
-        const storedNotes = loadFromStorage(STORAGE_KEYS.NOTES, null);
-        if (Array.isArray(storedNotes)) {
-          state.notes = storedNotes;
-        } else {
-          state.notes = DEFAULT_NOTES;
-          saveToStorage(STORAGE_KEYS.NOTES, state.notes);
+        function renderNotes() {
+            const container = document.getElementById('notesList');
+            const search = document.getElementById('noteSearchInput').value.trim().toLowerCase();
+
+            const filtered = notes
+                .filter(n => {
+                    if (noteTagFilter !== 'all' && n.tag !== noteTagFilter) return false;
+                    if (search && !n.title.toLowerCase().includes(search) && !n.content.toLowerCase().includes(search)) return false;
+                    return true;
+                })
+                .sort((a, b) => (b.pinned === a.pinned ? 0 : b.pinned ? 1 : -1));
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl p-8 text-center space-y-2">
+                        <p class="text-sm font-semibold text-slate-300">Qaydlar topilmadi</p>
+                        <p class="text-xs text-slate-500">Yangi savdo rejasi yoki qoidalaringizni yozib qo'ying.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(note => {
+                const tagColors = {
+                    'Bozor tahlili': 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30',
+                    'Qoidalar': 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+                    'Psixologiya': 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+                    'Xatolar': 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                };
+                const badgeClass = tagColors[note.tag] || 'bg-slate-800 text-slate-300 border-slate-700';
+
+                return `
+                    <div class="bg-slate-900/90 border ${note.pinned ? 'border-indigo-500/50' : 'border-slate-800/90'} rounded-2xl p-4 space-y-2.5 shadow-sm">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="space-y-1">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    ${note.pinned ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">📌 Qadalgan</span>' : ''}
+                                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded border ${badgeClass}">${escapeHtml(note.tag)}</span>
+                                    <span class="text-[10px] text-slate-500">${note.date}</span>
+                                </div>
+                                <h3 class="text-sm font-bold text-white">${escapeHtml(note.title)}</h3>
+                            </div>
+                        </div>
+
+                        <p class="text-xs text-slate-300 whitespace-pre-line leading-relaxed bg-slate-950/60 p-3 rounded-xl border border-slate-800/60">${escapeHtml(note.content)}</p>
+
+                        <div class="flex justify-end gap-2">
+                            <button onclick="togglePinNote('${note.id}')" class="text-[11px] font-semibold text-slate-400 hover:text-indigo-400 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800">
+                                ${note.pinned ? 'Yechish' : 'Qadash'}
+                            </button>
+                            <button onclick="editNote('${note.id}')" class="text-[11px] font-semibold text-slate-400 hover:text-indigo-400 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800">
+                                Tahrirlash
+                            </button>
+                            <button onclick="deleteNote('${note.id}')" class="text-[11px] font-semibold text-slate-400 hover:text-rose-400 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800">
+                                O'chirish
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
 
-        const savedChartMode = loadFromStorage(STORAGE_KEYS.CHART_MODE, 'combined');
-        bindEvents();
-        setChartMode(savedChartMode);
-        recalculatePip();
-        renderNotes();
-        refreshJournalUI();
-      }
+        function openNoteModal() {
+            document.getElementById('noteId').value = '';
+            document.getElementById('noteModalTitle').textContent = 'Yangi qayd yaratish';
+            document.getElementById('noteTitle').value = '';
+            document.getElementById('noteTag').value = 'Bozor tahlili';
+            document.getElementById('notePinned').checked = false;
+            document.getElementById('noteContent').value = '';
+            document.getElementById('noteModal').classList.remove('hidden');
+        }
 
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initApp);
-      } else {
-        initApp();
-      }
-    })();
-  </script>
+        function closeNoteModal() {
+            document.getElementById('noteModal').classList.add('hidden');
+        }
+
+        function saveNote(e) {
+            e.preventDefault();
+            const id = document.getElementById('noteId').value;
+            const title = document.getElementById('noteTitle').value.trim();
+            const tag = document.getElementById('noteTag').value;
+            const pinned = document.getElementById('notePinned').checked;
+            const content = document.getElementById('noteContent').value.trim();
+            const date = getRelativeDate(0);
+
+            if (id) {
+                const idx = notes.findIndex(n => n.id === id);
+                if (idx !== -1) {
+                    notes[idx] = { ...notes[idx], title, tag, pinned, content };
+                }
+                showToast('Qayd yangilandi');
+            } else {
+                notes.unshift({
+                    id: 'n_' + Date.now(),
+                    title, tag, pinned, content, date
+                });
+                showToast('Qayd saqlandi');
+            }
+
+            saveNotesToStorage();
+            renderNotes();
+            closeNoteModal();
+        }
+
+        function editNote(id) {
+            const note = notes.find(n => n.id === id);
+            if (!note) return;
+            openNoteModal();
+            document.getElementById('noteModalTitle').textContent = 'Qaydni tahrirlash';
+            document.getElementById('noteId').value = note.id;
+            document.getElementById('noteTitle').value = note.title;
+            document.getElementById('noteTag').value = note.tag;
+            document.getElementById('notePinned').checked = !!note.pinned;
+            document.getElementById('noteContent').value = note.content;
+        }
+
+        function togglePinNote(id) {
+            const note = notes.find(n => n.id === id);
+            if (note) {
+                note.pinned = !note.pinned;
+                saveNotesToStorage();
+                renderNotes();
+            }
+        }
+
+        function deleteNote(id) {
+            notes = notes.filter(n => n.id !== id);
+            saveNotesToStorage();
+            renderNotes();
+            showToast('Qayd o\'chirildi', '🗑️');
+        }
+
+        // --- ZAXIRA NUSXA VA EKSPORT (BACKUP / CSV / JSON) ---
+        function openBackupModal() {
+            document.getElementById('backupModal').classList.remove('hidden');
+        }
+
+        function closeBackupModal() {
+            document.getElementById('backupModal').classList.add('hidden');
+        }
+
+        function exportCSV() {
+            const headers = ['Sana', 'Juftlik', 'Yonalish', 'Lot', 'Pips', 'Natija ($)', 'Strategiya', 'Izoh'];
+            const rows = trades.map(t => [
+                t.date,
+                t.pair,
+                t.direction,
+                t.lot,
+                t.pips,
+                t.pnl,
+                `"${(t.setup || '').replace(/"/g, '""')}"`,
+                `"${(t.note || '').replace(/"/g, '""')}"`
+            ]);
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            downloadFile(csvContent, `treyding-jurnali-${getRelativeDate(0)}.csv`, 'text/csv;charset=utf-8;');
+            showToast('CSV jadval yuklab olindi');
+            closeBackupModal();
+        }
+
+        function exportJSON() {
+            const payload = JSON.stringify({ trades, notes, exportedAt: new Date().toISOString() }, null, 2);
+            downloadFile(payload, `treyding-jurnali-backup-${getRelativeDate(0)}.json`, 'application/json');
+            showToast('Zaxira nusxa yuklab olindi');
+            closeBackupModal();
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (Array.isArray(data.trades)) trades = data.trades;
+                    if (Array.isArray(data.notes)) notes = data.notes;
+                    saveTradesToStorage();
+                    saveNotesToStorage();
+                    populatePairFilter();
+                    renderAll();
+                    showToast('Ma\'lumotlar muvaffaqiyatli tiklandi!');
+                    closeBackupModal();
+                } catch (err) {
+                    showToast('Fayl formati noto\'g\'ri', '⚠️');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // --- XABARNOMA VA XAVFSIZLIK ---
+        function showToast(message, icon = '✅') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastText').textContent = message;
+            document.getElementById('toastIcon').textContent = icon;
+            toast.classList.remove('opacity-0', '-translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', '-translate-y-2');
+            }, 2400);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+    </script>
 </body>
 </html>
